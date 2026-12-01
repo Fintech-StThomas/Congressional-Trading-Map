@@ -99,7 +99,7 @@ web/ (Next.js on Vercel) reads the bucket: pages are built on first visit and re
 - Index funds appear on boards as if they were companies unless the "exclude funds" switch is on.
 - Old data (including unredacted names of minors) remains in the repository's git history until the history is rewritten. A reviewer comment about a named member in `docs/validation/trade-sample.csv` broke the wording rule; it is removed from the current file (2026-12-01) but also remains in history. Rewriting history is an owner decision.
 - Team spot-checks in `docs/validation/trade-sample.csv` are incomplete; one claimed mismatch (McCaul, Pioneer Natural Resources amount) is unresolved.
-- The 205 company matches in `pipeline/crosswalk/org_overrides.csv` await human sign-off.
+- The 205 company matches in `pipeline/crosswalk/org_overrides.csv` await human sign-off, but they are applied: their `reviewed_by` holds the placeholder "claude (machine-assisted review; awaiting human sign-off)", and `util.read_overrides` accepts any non-empty reviewer. On the 2026-11-30 release they match 72 PAC committees and $140.7 million of PAC money to companies, including the Eli Lilly and Microsoft PACs behind all three pitch cases. A teammate should check each row and put their own name and date in `reviewed_by`; whether the loader should refuse the placeholder is an owner decision.
 
 ## In progress
 
