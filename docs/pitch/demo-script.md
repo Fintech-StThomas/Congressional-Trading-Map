@@ -88,3 +88,28 @@ Open `/flags`.
 - *Why no Senate holdings?* The Senate site requires a person to accept its terms; it is on the list.
 - *Can I get the data?* Yes: the export page and the citation packets carry record ids and source links. The code is
   open source under MIT.
+
+## Hard questions (from the review of 2026-12-01)
+
+Answer plainly; each of these is a real limit and the honest answer is the strong one.
+
+- *Your "traded together" ties: with that many pairs, some are chance, aren't they?* Yes. Of 734 member pairs
+  tested, 45 are drawn (release of 2026-11-30, `meta.json` `reports.trade_edges.traded_together`). There is no
+  correction for testing many pairs, and the smallest possible p-value with 200 shuffles is about 0.005, so some
+  drawn pairs will be chance. Shuffling dates within a calendar year also breaks up market-wide days such as March
+  2020. These ties are labelled statistical, not filed, and the busiest traders dominate them
+  (the largest pair has 1,872 same-week trades against 400 expected). Tighter shuffling windows and a false-discovery cutoff are on the list.
+- *Isn't the "several members" flag the same problem?* Its chance baseline uses a 365-day window around each trade,
+  so a market-wide week can still look like a cluster. That is why we print the chance figure next to the count
+  (3,701 against 3,283) and call each flag a prompt, not a finding.
+- *What is a "case" and isn't it too broad?* A member and company with a holding tie and a money or people tie
+  active in the same year. A tie type counts as active from its first year to its last, so gaps are bridged, and the
+  money total covers all years. Many cases are true and weak; the site ranks them and shows the records so a
+  reader can judge.
+- *All trades come from one third-party dataset. How do you know it is right?* Every row links to the original
+  House or Senate filing, and we found and fixed one upstream problem (amended House filings counted twice). Our
+  check against original filings is still small (a 25-row sample, one mismatch on McCaul unresolved), so the rule
+  is: open the linked original before publishing anything.
+- *Why do the numbers on /flags differ slightly from this slide?* The data rebuilds daily. The case files and the
+  limits slide are pinned to release `4a04a60b…`; `/flags` shows the latest release (on 2026-11-30: 36,941 of
+  182,920 counted trades flagged, against 36,955 of 182,917 on the slide).
