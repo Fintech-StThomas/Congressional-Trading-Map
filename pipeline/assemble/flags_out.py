@@ -31,6 +31,10 @@ LABELS = {
                         "The company's PAC gave money to the member in the same two-year FEC cycle as the trade."),
     "sector_overseen": ("Sector of a committee seat",
                         "The member sits on a full committee whose chamber-rule jurisdiction covers the company's SEC industry code."),
+    "before_contract": ("Bought shortly before a federal contract",
+                        f"A federal contract award of ${K.CONTRACTS_MIN_AWARD:,} or more to the company was signed within "
+                        f"{K.FLAGS_CONTRACT_DAYS} days after the purchase, and fewer than one in {K.FLAGS_CONTRACT_LIFT} days "
+                        f"within {K.FLAGS_CONTRACT_BASE_DAYS} days either side of the trade had such an award that soon after."),
 }
 
 
@@ -49,6 +53,13 @@ def thresholds(rule: str, committees: int) -> dict[str, Any]:
                             "match": "4-digit SIC code starts with a listed 2- to 4-digit prefix and with no carved-out one",
                             "assignments": "current rosters applied back to the from date; changes during the Congress are not dated",
                             "status": "drafted for team review"},
+        "before_contract": {"window_days": K.FLAGS_CONTRACT_DAYS, "min_award": K.CONTRACTS_MIN_AWARD,
+                            "award_types": list(K.CONTRACTS_AWARD_TYPES), "from": K.CONTRACTS_FROM,
+                            "max_share": round(1 / K.FLAGS_CONTRACT_LIFT, 4), "base_days": K.FLAGS_CONTRACT_BASE_DAYS,
+                            "actions": ["buy"], "eligibility": "traded_together rule",
+                            "recipients": "pipeline/crosswalk/contract_recipients.csv, reviewed rows only",
+                            "source": "USAspending.gov award search (date signed)",
+                            "status": "pending owner approval"},
     }[rule]
 
 

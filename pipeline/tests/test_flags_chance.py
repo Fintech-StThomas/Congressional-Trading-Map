@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from pipeline.assemble.flags import BASE_RULES, RULE_IDS
 from pipeline.assemble.flags_chance import DESCRIPTIVE, baseline, pile_on_chance, poisson_at_least
 from pipeline.assemble.flags_out import baselines, flags_file, flags_meta
 from pipeline.assemble.members import trade_file
@@ -40,14 +41,16 @@ def test_flags_json_and_meta_carry_baselines_and_validator_agrees() -> None:
     assert all(base[r]["kind"] == "descriptive" for r in DESCRIPTIVE)
     assert base["pile_on"]["observed_others_sum"] == rv.chance["pile_on"]["observed_sum"] >= 2
     files = {m: {**trade_file([t for t in ts if t["member"] == m]), **rv.trade_fields(m)} for m in MEMBERS}
-    assert set(base) == set(DESCRIPTIVE) | {"pile_on"} and set(rv.chance) == {"pile_on"}
+    extra = set(RULE_IDS) - set(BASE_RULES)          # before_contract when PT_ENABLE_CONTRACTS=1
+    assert set(base) == set(DESCRIPTIVE) | {"pile_on"} | extra and set(rv.chance) == {"pile_on"} | extra
     _, _, sums = derive_pile_on(files, {})
     assert sums["expected_met"] == pytest.approx(rv.chance["pile_on"]["expected_met"])
-    chance = {"pile_on": {**sums, "expected_others_sum": sums["expected_sum"], "observed_others_sum": sums["observed_sum"]}}
+    chance = {"pile_on": {**sums, "expected_others_sum": sums["expected_sum"], "observed_others_sum": sums["observed_sum"]},
+              **{r: {"expected_met": 0.0} for r in extra}}     # no award data in this fixture
     errs: list[str] = []
     checker: Any = type("C", (), {"check": lambda self, ok, rule, d: errs.append(rule) if not ok else None})()
     check_baselines(checker, doc, meta, chance)
     assert errs == []
-    bad = {"pile_on": {**chance["pile_on"], "expected_met": sums["expected_met"] + 5}}
+    bad = {**chance, "pile_on": {**chance["pile_on"], "expected_met": sums["expected_met"] + 5}}
     check_baselines(checker, doc, meta, bad)
     assert errs == ["flags: chance baseline re-derived"]

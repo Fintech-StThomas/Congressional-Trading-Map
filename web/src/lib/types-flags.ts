@@ -2,13 +2,15 @@
 // split out of types.ts to keep it under the line cap. Data dictionary: "Review flags" and "SEC 8-K events";
 // method: docs/review-flags.md. A flag means only that a published rule was met: a prompt for reporting, not a finding.
 
-/** Per-rule detail of a met rule, by rule id: late | large_amount | pile_on | money_both_ways | sector_overseen. */
+/** Per-rule detail of a met rule, by rule id: late | large_amount | pile_on | money_both_ways | sector_overseen |
+ * before_contract (pending owner approval; docs/federal-contracts.md). */
 export type FlagDetail =
   | { lag_days: number }
   | { low: number }
   | { members: string[]; observed: number; expected: number } // <= 5 member ids, nearest in time first; expected to 3 decimals
   | { edge: string }                                          // a pac_money edge id (or a ledger row, which has no published id)
-  | { committee: string };                                    // cmte:<thomas id>
+  | { committee: string }                                     // cmte:<thomas id>
+  | { award: string; piid: string | null; signed: string; days: number; amount: number; share: number }; // USAspending award id; share to 3 decimals
 
 /** evaluated + not_evaluated = counted trades. Not evaluated is never "not met". */
 export type FlagCounts = { met: number; evaluated: number; not_evaluated: number };

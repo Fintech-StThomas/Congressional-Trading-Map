@@ -557,7 +557,8 @@ Five fixed rules evaluated on every counted trade, every build (method and limit
 
 ```ts
 type FlagDetail = { lag_days: number } | { low: number } | { members: string[]; observed: number; expected: number } // late | large_amount | pile_on (<= 5 ids, nearest first; expected to 3 decimals)
-  | { edge: string } | { committee: string }; // money_both_ways | sector_overseen (cmte:<thomas id>)
+  | { edge: string } | { committee: string } // money_both_ways | sector_overseen (cmte:<thomas id>)
+  | { award: string; piid: string | null; signed: string; days: number; amount: number; share: number }; // before_contract (flags-4 draft, pending owner approval): USAspending award id, signed date, days after the trade, award amount, share of nearby days with such an award (3 decimals)
 type FlagCounts = { met: number; evaluated: number; not_evaluated: number }; type FlagBaseline = { kind: "chance" | "descriptive"; expected_met: number | null; expected_share: number | null; method: string; expected_others_sum?: number; observed_others_sum?: number; expected_others_mean?: number | null }; // FlagCounts: evaluated + not_evaluated = counted trades. FlagBaseline: trades expected to meet the rule by chance (1 decimal) and that / evaluated; null for descriptive rules and without data; pile_on adds the other-member sums (docs/review-flags.md, "Expected by chance")
 type ReviewFlags = {          // flags.json
   method_version: string; build_date: string; statement: string; // build_date: UTC date of the build (the "last 30 days" end)
@@ -569,7 +570,7 @@ type ReviewFlags = {          // flags.json
 ```
 
 The committee table is `pipeline/crosswalk/committee_sectors.csv` (`committee_id, committee_name, sic_prefixes, sic_excluded, basis`: SIC prefixes of 2 to 4 digits separated by `;`, a company's 4-digit SIC code matching when it starts with a listed prefix and with no excluded one; `basis` the chamber-rule clause and every change; drafted for team review; assignments are current rosters applied back to 2025-01-03, changes during the Congress not dated). The
-flags do not read `sec_events.json`; a company's 8-Ks are context only (`OrgFile.sec_events`, "Around this trade").
+`before_contract` (pending owner approval, only with `PT_ENABLE_CONTRACTS=1`, method `flags-4`) reads `pipeline/build/contract_awards.json`, written by the `contracts` stage from the reviewed rows of `pipeline/crosswalk/contract_recipients.csv` (`uei, recipient_name, org_id, relation, listed_parent, valid_from, valid_to, evidence, note, reviewed_by, reviewed_on`; rows without `reviewed_by` are ignored). Shapes and the review steps: [`docs/federal-contracts.md`](federal-contracts.md). The flags do not read `sec_events.json`; a company's 8-Ks are context only (`OrgFile.sec_events`, "Around this trade").
 
 ## Rules the pipeline must keep
 

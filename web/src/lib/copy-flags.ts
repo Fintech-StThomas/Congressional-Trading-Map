@@ -5,8 +5,10 @@
 
 export const FALLBACK_STATEMENT = "A flag means a published rule was met and the trade may be worth a reporter's look. A flag is a prompt for reporting, not a finding.";
 
-/** Rule ids are fixed by the contract and never renamed. Labels match flags.json `rules[].label`. */
-export const RULE_IDS = ["late", "large_amount", "pile_on", "money_both_ways", "sector_overseen"] as const;
+/** Rule ids are fixed by the contract and never renamed. Labels match flags.json `rules[].label`. before_contract is
+ * pending owner approval (docs/federal-contracts.md): only builds with the contracts stage on carry it, and a page
+ * shows a rule only when the build's data names it. Kept last: the index is a bit in the flags table's masks. */
+export const RULE_IDS = ["late", "large_amount", "pile_on", "money_both_ways", "sector_overseen", "before_contract"] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 
 export const RULE_LABEL: Record<RuleId, string> = {
@@ -15,6 +17,7 @@ export const RULE_LABEL: Record<RuleId, string> = {
   pile_on: "Several members, same stock, within 7 days",
   money_both_ways: "Company PAC gave in the same cycle",
   sector_overseen: "Sector of a committee seat",
+  before_contract: "Bought shortly before a federal contract",
 };
 
 /** Short forms for badges in dense tables. */
@@ -24,11 +27,12 @@ export const RULE_SHORT: Record<RuleId, string> = {
   pile_on: "Several members",
   money_both_ways: "PAC same cycle",
   sector_overseen: "Committee sector",
+  before_contract: "Before a contract",
 };
 
 export const FLAGS = {
   title: "Review flags",
-  description: "Trades that meet two or more of five published rules, or any rule and made public in the last 30 days. A flag is a prompt for reporting, not a finding.",
+  description: "Trades that meet two or more of the published rules, or any rule and made public in the last 30 days. A flag is a prompt for reporting, not a finding.",
   howTitle: "How to read this",
   how: [
     "Each flag means one fixed rule, published below and on the method page, was met by a filed trade. The rules use only dates, disclosed ranges and exact identifiers in public records.",
@@ -58,7 +62,7 @@ export const FLAGS = {
   recentTo: (d: string) => `Window: the 30 days up to ${d}, the data build date.`,
   // member page
   summaryLead: "Review flags met by this household's trades:",
-  summaryNone: "No counted trade met any of the five review-flag rules.",
+  summaryNone: "No counted trade met any of the review-flag rules.",
   pageLink: "All review flags",
   badge: (n: number) => (n === 1 ? "1 flag" : `${n} flags`),
   badgeAria: (n: number) => `${n === 1 ? "1 review flag" : `${n} review flags`}. Open what is around this trade`,
@@ -97,6 +101,9 @@ export const AROUND = {
   money: "This company's PAC gave money to the member in the trade's two-year cycle.",
   moneyOpen: "Open the PAC money records",
   moneyLedger: "The tie is listed as a totals row in the member's full file; it has no published record id.",
+  contract: (amount: string, days: string, share: string) =>
+    `A federal contract award of ${amount} to this company was signed ${days} after the purchase; on about ${share} of days near the trade, such an award followed that soon.`,
+  contractOpen: "Award on USAspending.gov",
   committee: (name: string) => `The member sits on ${name}, whose jurisdiction covers this company's industry code.`,
   secTitle: "Company 8-K filings within 30 days either side",
   secUnavailable: "SEC filings not available for this company.",
@@ -163,7 +170,7 @@ export const SEC_ITEM_LABEL: Record<string, string> = {
 
 export const METHOD_FLAGS = {
   title: "Review flags",
-  intro: (counted: string, flagged: string) => `Every counted trade is checked against five fixed rules on every build. In this build ${flagged} of ${counted} counted trades met at least one rule.`,
+  intro: (counted: string, flagged: string) => `Every counted trade is checked against the fixed rules below on every build. In this build ${flagged} of ${counted} counted trades met at least one rule.`,
   version: (v: string) => `Method version ${v}.`,
   thresholds: "Thresholds",
   listed: "The trades meeting two or more rules, and those meeting any rule made public in the last 30 days, are listed on the review flags page.",

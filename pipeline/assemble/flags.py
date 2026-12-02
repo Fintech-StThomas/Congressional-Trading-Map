@@ -1,4 +1,4 @@
-"""Review flags: five fixed, published rules evaluated on every counted trade (docs/review-flags.md; data dictionary:
+"""Review flags: five fixed, published rules (a sixth, before_contract, pending owner approval and off by default) evaluated on every counted trade (docs/review-flags.md; data dictionary:
 "Review flags"). A flag means only that a published rule was met and the trade is worth a reporter's look.
 
 Pure functions plus one loader. Reads (through `load_inputs`) pipeline/build/{companies.json, committees.json} and
@@ -10,6 +10,7 @@ bioguide ids and committee thomas ids; nothing is matched by name.
 from __future__ import annotations
 
 import csv
+import os
 from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -23,8 +24,11 @@ from ..sic import MAJOR_GROUPS
 from ..util import BUILD, CROSSWALK, read_json
 from .budget import num
 from .flags_chance import pile_on_chance
+from .flags_contract import BeforeContract, load as load_contract_awards
 
-RULE_IDS = ("late", "large_amount", "pile_on", "money_both_ways", "sector_overseen")
+BASE_RULES = ("late", "large_amount", "pile_on", "money_both_ways", "sector_overseen")
+# before_contract is pending owner approval (docs/federal-contracts.md): it exists only when the contracts stage is on.
+RULE_IDS = BASE_RULES + (("before_contract",) if os.environ.get("PT_ENABLE_CONTRACTS") == "1" else ())
 NOT_MET: dict[str, Any] = {}          # sentinel: evaluated, rule not met (identity-compared)
 COMMITTEE_SECTORS = CROSSWALK / "committee_sectors.csv"
 Detail = dict[str, Any] | None
@@ -66,6 +70,7 @@ class Inputs:
     pac: Mapping[tuple[str, str], list[tuple[str, list[dict[str, Any]]]]]  # (org, member) -> [(edge id, by_year)]
     full_committees: set[str]                         # thomas ids of full committees (not subcommittees)
     committee_sectors: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]]
+    contract_awards: Mapping[str, Any] | None = None  # pipeline/build/contract_awards.json (before_contract)
 
 
 def pac_index(edges: Iterable[Mapping[str, Any]], orgs: set[str]) -> dict[tuple[str, str], list[tuple[str, list[dict[str, Any]]]]]:
@@ -85,7 +90,8 @@ def load_inputs(spine: Mapping[str, Any], orgs: Mapping[str, Any], edges: Iterab
     unknown = set(sectors) - full
     if unknown:
         raise ValueError(f"committee_sectors.csv names committees that are not current full committees: {sorted(unknown)}")
-    return Inputs(spine, orgs, read_json(BUILD / "companies.json"), pac_index(edges, traded_orgs), full, sectors)
+    return Inputs(spine, orgs, read_json(BUILD / "companies.json"), pac_index(edges, traded_orgs), full, sectors,
+                  load_contract_awards() if "before_contract" in RULE_IDS else None)
 
 
 # ---------------------------------------------------------------- the rules (one function each)
@@ -209,6 +215,9 @@ def compute(trades: list[Mapping[str, Any]], inp: Inputs) -> Review:
     rules: dict[str, Callable[[Mapping[str, Any]], Detail]] = {
         "late": rule_late, "large_amount": rule_large, "pile_on": pile_on,
         "money_both_ways": lambda t: rule_money(t, inp), "sector_overseen": lambda t: rule_sector(t, inp)}
+    contract = BeforeContract(inp.contract_awards, inp.companies, NOT_MET)
+    if "before_contract" in RULE_IDS:
+        rules["before_contract"] = contract
     rv = Review()
     for t in trades:
         if t.get("deleted"):
@@ -223,4 +232,6 @@ def compute(trades: list[Mapping[str, Any]], inp: Inputs) -> Review:
                 rv.trades[t["id"]] = t
     rv.chance = {"pile_on": {"expected_met": pile_on.chance, "expected_sum": pile_on.expected_sum,
                              "observed_sum": pile_on.observed_sum}}
+    if "before_contract" in RULE_IDS:
+        rv.chance["before_contract"] = {"expected_met": contract.chance, "share_sum": contract.share_sum}
     return rv

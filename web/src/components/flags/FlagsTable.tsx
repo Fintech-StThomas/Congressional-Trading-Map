@@ -54,7 +54,7 @@ export function FlagsTable({ data }: { data: FlagsTableData }) {
           <span>{FLAGS.ruleFilter}</span>
           <select value={rule} onChange={(e) => { setRule(e.target.value as RuleId | "all"); setLimit(PAGE); }} data-testid="flags-rule-filter">
             <option value="all">{FLAGS.anyRule}</option>
-            {RULE_IDS.map((r) => <option key={r} value={r}>{data.labels[r] ?? RULE_LABEL[r]}</option>)}
+            {RULE_IDS.filter((r) => data.labels[r]).map((r) => <option key={r} value={r}>{data.labels[r] ?? RULE_LABEL[r]}</option>)}
           </select>
         </label>
         <p className="fl-count mono" aria-live="polite" data-testid="flags-count">{FLAGS.shown(count(shown.length), count(rows.length))}</p>

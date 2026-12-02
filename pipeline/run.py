@@ -70,6 +70,23 @@ def sec_events() -> None:
         print(f"  sec_events: failed ({type(e).__name__}: {e}); no SEC coverage in this build")
 
 
+def contracts() -> None:
+    """Federal contract awards for the reviewed crosswalk (pipeline/contracts/, docs/federal-contracts.md). Off unless
+    PT_ENABLE_CONTRACTS=1, pending owner approval; "off" also removes outputs left by an enabled run, so the review flags
+    never read stale awards. A failure removes the outputs too: the before_contract rule is then not evaluated."""
+    import os
+    from .contracts import run as contracts_run
+    if os.environ.get("PT_ENABLE_CONTRACTS") != "1":
+        contracts_run.clear()
+        print("  contracts: skipped (set PT_ENABLE_CONTRACTS=1 to enable)")
+        return
+    try:
+        contracts_run.run()
+    except Exception as e:  # noqa: BLE001 - optional source; never fail the whole pipeline
+        contracts_run.clear()
+        print(f"  contracts: failed ({type(e).__name__}: {e}); no contract coverage in this build")
+
+
 def holdings_publish() -> None:
     """Rerun the holdings stage once the new tree is in place. Why: its overlaps compare each holding with the
     member's *published* file (contract), and before assemble that file is the previous build's. The plug-in files
@@ -88,6 +105,7 @@ STAGES: dict[str, Callable[[], None]] = {
     "fec": fec,
     "edges_trades": edges_trades.run,
     "sec_events": sec_events,  # needs trades_resolved.parquet from edges_trades
+    "contracts": contracts,    # off unless PT_ENABLE_CONTRACTS=1; reads the reviewed crosswalk only
     "edges_committees": edges_committees.run,
     "lda": lda,
     "congress": congress,      # pilot, off by default, writes no plug-in file

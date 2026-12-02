@@ -185,6 +185,22 @@ Trades snapshot `fb9d784a`, 182,890 counted trades, 36,952 meeting at least one 
 | `money_both_ways` | 8,568 | 118,307 | 64,583 | descriptive |
 | `sector_overseen` | 514 | 19,383 | 163,507 | descriptive |
 
+## Pending owner approval
+
+### `before_contract`: bought shortly before a federal contract (flags-4 draft, off by default)
+
+Built on branch `claude/sharp-tesla-fu4qeq` (2026-12-02), **pending owner approval**. It exists only when
+`PT_ENABLE_CONTRACTS=1`; then the method version is `flags-4` and the rule is the last in the fixed order. With the
+variable unset every published file is exactly as flags-3. Full method, sources and the crosswalk review steps:
+[`docs/federal-contracts.md`](federal-contracts.md).
+
+Met when a dated, eligible buy is followed 0 to 30 days later by a signed federal contract award of $10M or more to
+the company (through a reviewed, dated UEI crosswalk row; never by name), and at most one in three days within 182 days
+either side had such an award that soon after. Not evaluated: sells, ineligible trades, companies with no reviewed
+crosswalk row, and windows not wholly inside the company's award coverage (which ends 90 days before the build).
+Chance figure: the sum of each evaluated trade's share where the share is at most 1/3. `pipeline/validate_flags.py`
+re-derives it with `pipeline/validate_flags_contract.py` (prefix sums over day marks, not the assembler's loop).
+
 ## Considered and not used as a flag
 
 ### `before_company_news`: ahead of a company 8-K (flags-1 only)

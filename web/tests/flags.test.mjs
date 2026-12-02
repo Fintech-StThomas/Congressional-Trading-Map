@@ -132,7 +132,9 @@ test("baseline: shown only when published", () => {
 test("met rules in the fixed order", () => {
   assert.deepEqual(metRules({ pile_on: {}, late: { lag_days: 50 } }), ["late", "pile_on"]);
   assert.deepEqual(metRules(undefined), []);
-  assert.deepEqual([...RULE_IDS], ["late", "large_amount", "pile_on", "money_both_ways", "sector_overseen"]);
+  // before_contract (pending owner approval) is last: the index is a bit in the flags table's masks.
+  assert.deepEqual([...RULE_IDS], ["late", "large_amount", "pile_on", "money_both_ways", "sector_overseen", "before_contract"]);
+  assert.deepEqual(metRules({ before_contract: { days: 3 }, late: { lag_days: 50 } }), ["late", "before_contract"]);
 });
 
 test("feed items: recent rows only, newest first, neutral wording with the statement", () => {

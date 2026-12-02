@@ -1,13 +1,13 @@
 "use client";
 // One met review-flag rule's detail, in words, with its source where one exists: days for `late`, the range for
 // `large_amount`, the other members (linked) with observed and expected for `pile_on`, the PAC money tie's records for
-// `money_both_ways` and the committee for `sector_overseen`. A rule id this build does not know (an older release's
+// `money_both_ways`, the committee for `sector_overseen` and the USAspending award for `before_contract`. A rule id this build does not know (an older release's
 // rule) reads as its id. Also the plain-text form used for the badge tooltip (`flagTitle`).
 import Link from "next/link";
 import type { FlagDetail } from "@/lib/types";
 import type { TradeRow } from "@/lib/data/decode";
 import { AROUND, RULE_IDS, RULE_LABEL, type RuleId } from "@/lib/copy-flags";
-import { amountText, count, days, NOT_DISCLOSED } from "@/lib/format";
+import { amountText, count, days, money, NOT_DISCLOSED, percent } from "@/lib/format";
 import { memberHref } from "@/lib/urls";
 import { updateView } from "@/components/shared/useViewState";
 import type { TradeFlagInfo } from "./memberTrades";
@@ -24,6 +24,7 @@ export function flagSentence(rule: RuleId, detail: FlagDetail, t: TradeRow, info
     case "pile_on": return AROUND.pileOn(count(d.observed as number), String(d.expected));
     case "money_both_ways": return AROUND.money;
     case "sector_overseen": return AROUND.committee(info.committees[d.committee as string] ?? String(d.committee));
+    case "before_contract": return AROUND.contract(money(d.amount as number), days(d.days as number), percent(d.share as number));
     default: return String(rule);
   }
 }
@@ -56,6 +57,10 @@ export function FlagDetailLine({ rule, d, t, info }: { rule: RuleId; d: FlagDeta
         ) : <span className="sub">{AROUND.moneyLedger}</span>}
       </>
     );
+  }
+  if (rule === "before_contract") {
+    const award = encodeURIComponent(String(x.award ?? ""));
+    return <>{text} <a href={`https://www.usaspending.gov/award/${award}`} rel="noopener" target="_blank" data-testid="around-contract-open">{AROUND.contractOpen}</a></>;
   }
   return <>{text}</>;
 }

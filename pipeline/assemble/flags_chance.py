@@ -5,6 +5,9 @@ chance"). Pure functions; reads and writes nothing. Used by flags.py (summed whi
 - pile_on: for each evaluated trade, the chance that a Poisson count with mean `expected` (the trade's expected number
   of other members, as in the rule) reaches the rule's bar: at least 2 and at least 3 x expected.
 - Summed over evaluated trades, this gives the number of trades expected to meet the rule by chance.
+- before_contract (pending owner approval; flags_contract.py): each evaluated trade's share of nearby days that have a
+  qualifying award in the window after them, summed over trades where that share is at most 1 / FLAGS_CONTRACT_LIFT
+  (only those can meet the rule).
 - late, large_amount, money_both_ways, sector_overseen are descriptive: they describe the trade, not a coincidence of
   timing, so no chance figure is given.
 """
@@ -23,6 +26,9 @@ METHODS = {
     "sector_overseen": "Descriptive: the rule joins the member's committee seat and the company's industry, so no chance figure is given.",
     "pile_on": ("For each evaluated trade, the chance that a Poisson count with mean equal to its expected number of other "
                 "members reaches the bar (at least 2 and at least 3 times expected), summed over evaluated trades."),
+    "before_contract": ("For each evaluated buy, the share of days within 182 days either side (inside the company's award "
+                        "coverage) that have a qualifying award in the 30 days after them, summed over buys where that "
+                        "share is at most one third (only those can meet the rule)."),
 }
 
 

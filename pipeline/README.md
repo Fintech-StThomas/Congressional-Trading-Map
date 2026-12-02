@@ -60,7 +60,7 @@ LDA API (off) ─────────► lda ──────────�
 
 ## Stages
 
-Times and peak memory (resident set of the whole process, which only grows) from a cached full run on 2026-11-14.
+Times and peak memory (resident set of the whole process, which only grows) from a cached full run on 2026-11-14. Whole run: 322-332 s, peak 4.3 GB (before this review: 294 s, 5.9 GB).
 
 | Stage | Code | Reads | Writes (under `pipeline/build/` unless noted) | Time | Peak RSS |
 |---|---|---|---|---:|---:|
@@ -70,6 +70,7 @@ Times and peak memory (resident set of the whole process, which only grows) from
 | `fec` | `fec/` | FEC bulk files (see its README), `spine.json`, `company_names.json`, overrides | `edges/fec_*.jsonl`, `orgs/fec.jsonl`, `sources/fec.json`, `campaign_finance.json`, `sources/fec_spending.json` | 162 s (+ about 5 s per cycle for spending, not yet measured in a full run) | 1.9 GB |
 | `edges_trades` | `edges_trades.py` | `trades.parquet`, `ticker_orgs.json`, `companies.json` | `trades_resolved.parquet`, `edges/trades.jsonl`, `orgs/trades.jsonl` | 23 s | 1.5 GB |
 | `sec_events` | `sec_events/` | SEC EDGAR submissions API (`data.sec.gov`, 10 requests/s, cached), `trades_resolved.parquet` | `sec_events.json`, `sources/sec_events.json`; a download problem is recorded per company, never fatal ([docs](../docs/sec-events.md)) | about 5 min cold, 3.5 min daily (measured 2026-11-25, not yet in a full run) | |
+| `contracts` | `contracts/` | USAspending award search (`api.usaspending.gov`, cached), reviewed rows of `crosswalk/contract_recipients.csv` (off unless `PT_ENABLE_CONTRACTS=1`; pending owner approval, [docs](../docs/federal-contracts.md)) | `contract_awards.json`, `sources/contracts.json`; cleared when off or on failure | 0 s off | |
 | `edges_committees` | `edges_committees.py` | `committees.json` | `edges/committees.jsonl` | 1 s | |
 | `lda` | `lda/` | LDA API pages (off unless `PT_ENABLE_LDA=1`) | `edges/lda.jsonl`, `orgs/lda.jsonl`, `sources/lda.json` | 0 s | |
 | `congress` | `congress/` | cached Congress.gov pages (off unless `PT_ENABLE_CONGRESS=1`) | `build/congress/` only (no plug-in file) | 0 s | |
@@ -80,8 +81,6 @@ Times and peak memory (resident set of the whole process, which only grows) from
 
 `delays.json` (disclosure timing) is written by the `assemble` stage from `assemble/delays.py`, from the same current-version
 trade rows as `trades/<id>.json`; `validate.py` calls `validate_delays.py`, which re-derives it from the published trade files. Contract: data dictionary, "Disclosure timing"; audit: `docs/validation/disclosure-timing-audit.md`. House reprints marked Amended or Deleted are folded into the trade they restate by `trade_amendments.py` (exact signals only; counts in `meta.json`), checked by `validate_trade_amendments.py`. Review flags (five fixed rules on every counted trade: `TradeFile.flags`, `trade_summary.flags`, `flags.json`, `meta.json.flags`) are recomputed by the same stage from `assemble/flags.py` and `flags_out.py` and re-derived by `validate_flags.py` (its re-derivation, with separate code paths, in `validate_flags_derive.py`); method and limits: `docs/review-flags.md`.
-
-Whole run: 322-332 s, peak 4.3 GB (before this review: 294 s, 5.9 GB).
 
 ## Code layout
 
@@ -96,6 +95,7 @@ pipeline/
   fec/                download -> load (parse) -> refs (identities) -> build (rules, edges, orgs; conduits = the reviewed conduit lists) -> run (write, checks; crosscheck = weball);
                       spending + spending_oppexp + receipts + purposes_api + sponsors_api + totals_api (-> campaign_finance.json)
   sec_events/         submissions (EDGAR download, paging, coverage) -> run (the stage, sec_events.json) ; window (OrgFile rule)
+  contracts/          api (USAspending, cached) -> crosswalk (reviewed UEI rows) -> run (contract_awards.json); candidates; off, pending owner approval
   holdings/           source (download) -> run (parse, resolve, emit) -> rules + address_rules (redaction) -> validate (+ address_check gate)
   lda/                download -> build (parse) -> match (identities) -> edges -> run (write, checks); off by default
   congress/           download -> facts (parse, exact ids) -> run (fact table, review sample); off by default, unpublished
@@ -129,13 +129,13 @@ a `.meta.json` sidecar with sha256 and Last-Modified) -> **parse** (assert row c
 ## Congress.gov pilot (off, unreviewed, unpublished)
 
 `pipeline/congress/` tests a bills source on five hand-listed current members before any bulk ingestion. With
-`PT_ENABLE_CONGRESS=1` set, `python -m pipeline.congress.run --download --sample` fetches their sponsored and cosponsored
-legislation from the Congress.gov API (about 40 requests, cached raw under `pipeline/.cache/congress/`), writes a
-member -> bill fact table and `report.json` to `pipeline/build/congress/`, and a review CSV that is copied to
-`docs/validation/congress-sample.csv` once, with empty reviewer columns. Without the variable it prints one line and does
-nothing; the `congress` stage in `run.py` is then a no-op, and even when enabled it reads the cache only and writes no
-file the assembler reads, so nothing reaches `web/public/data`. Members are matched by exact bioguide id only. No human
-has reviewed the sample. Contract: data dictionary, "Congress.gov bill sponsorship pilot". Survey of the other
+`PT_ENABLE_CONGRESS=1` set, `python -m pipeline.congress.run --download --sample` fetches their sponsored and
+cosponsored legislation from the Congress.gov API (about 40 requests, cached raw under `pipeline/.cache/congress/`),
+writes a member -> bill fact table and `report.json` to `pipeline/build/congress/`, and a review CSV that is copied to
+`docs/validation/congress-sample.csv` once, with empty reviewer columns. Without the variable it prints one line and
+does nothing; the `congress` stage in `run.py` is then a no-op, and even when enabled it reads the cache only and writes
+no file the assembler reads, so nothing reaches `web/public/data`. Members are matched by exact bioguide id only. No
+human has reviewed the sample. Contract: data dictionary, "Congress.gov bill sponsorship pilot". Survey of the other
 candidate sources: `docs/SOURCE-EXPANSION.md`.
 
 ## Overrides

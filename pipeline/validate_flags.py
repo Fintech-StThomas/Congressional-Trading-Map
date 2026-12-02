@@ -21,12 +21,14 @@ from .assemble.flags_out import FLAGS_COLS, selection
 from .config import FLAGS_METHOD_VERSION
 from .contract import TRADE_COLUMNS
 from .util import BUILD, read_json
+from .validate_flags_contract import derive_contract
 from .validate_flags_derive import (counted, derive_large, derive_late, derive_money, derive_pile_on, derive_sector,
                                     in_cycle, pac_ties)
 
 __all__ = ["check_flags", "check_flags_file", "counted", "derive_large", "derive_late", "derive_pile_on"]
 DETAIL_KEYS = {"late": {"lag_days"}, "large_amount": {"low"}, "pile_on": {"members", "observed", "expected"},
-               "money_both_ways": {"edge"}, "sector_overseen": {"committee"}}
+               "money_both_ways": {"edge"}, "sector_overseen": {"committee"},
+               "before_contract": {"award", "piid", "signed", "days", "amount", "share"}}
 FILE_KEYS = {"method_version", "build_date", "statement", "rules", "selection", "cols", "rows"}
 Files = dict[str, dict[str, Any]]
 
@@ -80,6 +82,9 @@ def check_flags(c: Any, out: Path, files: Files, summaries: dict[str, dict[str, 
     full = {cid for cid, x in read_json(BUILD / "committees.json").items() if x["parent"] is None}
     table = read_committee_sectors()
     pile, pile_ne, pile_sums = derive_pile_on(files, companies)
+    on = "before_contract" in RULE_IDS     # pending owner approval: only when PT_ENABLE_CONTRACTS=1
+    awards = read_json(BUILD / "contract_awards.json") if on and (BUILD / "contract_awards.json").exists() else None
+    bc, bc_ne, bc_chance = derive_contract(files, companies, awards) if on else ({}, Counter(), 0.0)
     met_total: Counter[str] = Counter()
     ne_total: Counter[str] = Counter()
     flagged: dict[tuple[str, str], list[str]] = {}
@@ -110,6 +115,9 @@ def check_flags(c: Any, out: Path, files: Files, summaries: dict[str, dict[str, 
             c.check(ne.get(rule, 0) == exp_ne, f"flags: {rule} not-evaluated count re-derived", f"{where} {ne.get(rule)} vs {exp_ne}")
         c.check(same_pile(got("pile_on"), {t: pile[t] for t in by_id if t in pile}), "flags: pile_on re-derived from the trade files", where)
         c.check(ne.get("pile_on", 0) == pile_ne[mid], "flags: pile_on not-evaluated count re-derived", f"{where} {ne.get('pile_on')} vs {pile_ne[mid]}")
+        if on:
+            c.check(got("before_contract") == {t: bc[t] for t in by_id if t in bc}, "flags: before_contract re-derived", where)
+            c.check(ne.get("before_contract", 0) == bc_ne[mid], "flags: before_contract not-evaluated count re-derived", where)
         if rows:
             mf = read_json(out / "members" / f"{mid}.json")
             money, money_ne, unsure = derive_money(mid, rows, mf)
@@ -126,7 +134,8 @@ def check_flags(c: Any, out: Path, files: Files, summaries: dict[str, dict[str, 
     doc = read_json(out / "flags.json")
     check_flags_file(c, doc, meta, flagged, files, met_total, ne_total, n_counted)
     check_baselines(c, doc, meta, {"pile_on": {**pile_sums, "expected_others_sum": pile_sums["expected_sum"],
-                                               "observed_others_sum": pile_sums["observed_sum"]}})
+                                               "observed_others_sum": pile_sums["observed_sum"]},
+                                   "before_contract": {"expected_met": bc_chance}})
 
 
 def check_flags_file(c: Any, doc: dict[str, Any], meta: dict[str, Any], flagged: dict[tuple[str, str], list[str]],
