@@ -25,6 +25,7 @@ export type PacTie = Pick<Edge, "id" | "by_year" | "evidence" | "via">;
 export type TradeFlagInfo = {
   member: string;
   sec: boolean;                        // the build ran the SEC 8-K stage (meta.json sources)
+  contracts: boolean;                  // the build ran the federal contracts stage (meta.json sources)
   fec: boolean;                        // the member has an FEC candidate id (money_both_ways can be checked)
   current: boolean;                    // a current member (sector_overseen can be checked)
   byTrade: FlagMap;                    // flags of the first rows; the table replaces it with the file's map
@@ -72,6 +73,7 @@ export function flagInfo(
     statement: statementOf(mf), names, committees, orgs, pac, ledger,
     ledgerTrimmed: (file.ledger_totals?.pac_money?.edges ?? 0) > ledgerPac,
     sec: metaSources(meta).some((s) => s.id === "sec_edgar_submissions"),
+    contracts: metaSources(meta).some((s) => s.id === "usaspending"),
     fec: (file.member.fec_ids ?? []).length > 0, current: Boolean(file.member.current),
   };
 }

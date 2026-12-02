@@ -53,3 +53,41 @@ def test_build_keeps_awards_inside_ownership_dates_and_drops_a_company_with_a_fa
 def test_clean_description_strips_codes_and_cuts() -> None:
     assert run.clean_description("IGF::OT::IGF SHIP REPAIR") == "SHIP REPAIR"
     assert len(run.clean_description("x" * 500)) <= 120
+
+
+# ---------------------------------------------------------------- OrgFile.contract_awards (context, not a flag)
+from pipeline.contracts import window  # noqa: E402
+from pipeline.validate_contracts import check_org_contracts  # noqa: E402
+
+DOC = {"orgs": {"co:1": {"coverage": [["2012-07-01", "2026-09-03"]],
+                         "awards": [{**award(d), "uei": "ABCDEFGHJKLM"} for d in ("2020-01-01", "2020-03-01", "2020-03-31", "2021-06-01")]}}}
+
+
+class Checker:
+    def __init__(self) -> None:
+        self.fails: list[str] = []
+
+    def check(self, ok: bool, rule: str, where: str) -> None:
+        if not ok:
+            self.fails.append(rule)
+
+
+def test_window_keeps_awards_within_30_days_either_side_and_drops_the_uei() -> None:
+    got = window.org_fields(DOC, "co:1", [date(2020, 3, 1)])
+    assert [a["date"] for a in got["contract_awards"]] == ["2020-03-01", "2020-03-31"]   # 2020-01-01 is 60 days before
+    assert "uei" not in got["contract_awards"][0] and got["contract_coverage"] == DOC["orgs"]["co:1"]["coverage"]
+    assert window.org_fields(DOC, "co:2", [date(2020, 3, 1)]) == {}                        # not in the award data
+    assert window.org_fields(None, "co:1", [date(2020, 3, 1)]) == {}                       # stage off
+
+
+def test_validator_agrees_with_the_window_and_catches_an_extra_award() -> None:
+    days = {"co:1": [date(2020, 3, 1)]}
+    c = Checker()
+    check_org_contracts(c, DOC, days, "co:1", window.org_fields(DOC, "co:1", days["co:1"]))
+    check_org_contracts(c, DOC, days, "co:2", {})
+    assert c.fails == []
+    bad = window.org_fields(DOC, "co:1", [date(2020, 3, 1), date(2021, 6, 1)])           # an award no counted trade is near
+    check_org_contracts(c, DOC, days, "co:1", bad)
+    check_org_contracts(c, None, days, "co:1", bad)                                       # fields without the file
+    assert c.fails == ["contracts: org awards are those within the window of a counted trade",
+                       "contracts: org contract fields exactly when the company is in the award data"]

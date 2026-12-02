@@ -72,8 +72,8 @@ def sec_events() -> None:
 
 def contracts() -> None:
     """Federal contract awards for the reviewed crosswalk (pipeline/contracts/, docs/federal-contracts.md). Off unless
-    PT_ENABLE_CONTRACTS=1, pending owner approval; "off" also removes outputs left by an enabled run, so the review flags
-    never read stale awards. A failure removes the outputs too: the before_contract rule is then not evaluated."""
+    PT_ENABLE_CONTRACTS=1, pending owner approval; "off" also removes outputs left by an enabled run, so org files
+    never show stale awards. A failure removes the outputs too: org files then carry no contract fields."""
     import os
     from .contracts import run as contracts_run
     if os.environ.get("PT_ENABLE_CONTRACTS") != "1":

@@ -1,10 +1,10 @@
 """Assemble every plug-in source into the site files (docs/data-dictionary.md, "Files in web/public/data/").
 
 Reads pipeline/build/{spine.json, trades_resolved.parquet, edges/*.jsonl, orgs/*.jsonl, sources/*.json} and, when
-present, sec_events.json (SEC 8-K events, shown as context on org files). Writes every file in
+present, sec_events.json and contract_awards.json (SEC 8-K events and federal contracts, context on org files). Writes every file in
 web/public/data/ except the holdings files (carried over), into a staging directory that is then swapped into place.
 Steps: load plug-ins -> index edges by member and org -> cases -> review flags -> member files (written as they are
-built, so they are not all held in memory) -> org shards (with SEC 8-K events, sec_events/window.py) -> summary files
+built, so they are not all held in memory) -> org shards (with SEC 8-K events and contracts, */window.py) -> summary files
 (incl. delays.json, flags.json) -> meta.json -> swap.
 """
 from __future__ import annotations
@@ -29,6 +29,7 @@ from .members import board_order, coverage, node_info, trade_file, trade_summary
 from .orgs import SplitStats, org_index, party_split, shard
 from .plugins import attach_evidence, load_edges, load_orgs, load_sources
 from .publish import git_commit, staging_dir, swap_into_place
+from ..contracts import window as contract_window
 from ..sec_events import window as sec_window
 from .wall import wall_rows, wall_years
 
@@ -133,8 +134,9 @@ def run() -> None:
             "cases": member_cases.get(mid, []), "campaign_finance": finance.get(mid),
             "coverage": coverage(m, trades_report["coverage"], failed[mid], money_cov, this_year)})
 
-    # SEC 8-K events near each company's dated counted trades (optional fields; absent without SEC coverage).
-    sec, trade_days = sec_window.load(), defaultdict(list)
+    # SEC 8-K events and federal contract awards near each company's dated counted trades (optional fields; absent
+    # without SEC coverage or reviewed contract data; contracts/window.py).
+    sec, awards, trade_days = sec_window.load(), contract_window.load(), defaultdict(list)
     for t in trades:
         if t["org"] and t["date"]:
             trade_days[t["org"]].append(t["date"])
@@ -143,7 +145,7 @@ def run() -> None:
     for o, es in org_edges.items():
         ties, rest = org_ties(es, full_pairs)
         chambers = Counter(spine[mid]["chamber"] for mid in {member_end(e) for e in es})
-        extra = sec_window.org_fields(sec, o, trade_days.get(o, []))
+        extra = {**sec_window.org_fields(sec, o, trade_days.get(o, [])), **contract_window.org_fields(awards, o, trade_days.get(o, []))}
         sec_bytes += len(dumps(extra)) - 2 + (1 if extra else 0)   # the fields plus their separating comma
         shards[shard(o)][o] = {"org": used_orgs[o], "ties": ties, "ledger_totals": ledger_totals(rest),
                                "chambers": {ch: chambers[ch] for ch in ("rep", "sen")},
@@ -152,7 +154,7 @@ def run() -> None:
         write_json(staging / "orgs" / f"{k}.json", dict(sorted(v.items())))
     n_shards = len(shards)
     del shards
-    print(f"org files: SEC 8-K fields {sec_bytes / 1e6:.2f} MB" if sec else "org files: no sec_events.json, no SEC fields")
+    print(f"org files: SEC 8-K and contract fields {sec_bytes / 1e6:.2f} MB" if sec or awards else "org files: no SEC or contract fields")
 
     states: dict[str, list[str]] = defaultdict(list)
     current = sorted((s for s in summaries.values() if s["current"]),

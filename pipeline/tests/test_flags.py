@@ -195,8 +195,7 @@ def build() -> tuple[list[dict[str, Any]], F.Review]:
 def test_compute_counts_and_trade_fields() -> None:
     ts, rv = build()
     assert set(rv.flags["A000001"]["a"]) == {"late", "pile_on", "money_both_ways", "sector_overseen"}
-    assert F.BASE_RULES == ("late", "large_amount", "pile_on", "money_both_ways", "sector_overseen")
-    assert F.RULE_IDS[:5] == F.BASE_RULES and F.RULE_IDS[5:] in ((), ("before_contract",))
+    assert F.RULE_IDS == ("late", "large_amount", "pile_on", "money_both_ways", "sector_overseen")
     tf = rv.trade_fields("C000003")
     assert list(tf["flags_not_evaluated"]) == list(F.RULE_IDS) and tf["flags_not_evaluated"]["late"] == 1
     assert rv.trade_fields("Z") == {"flags": {}, "flags_not_evaluated": {r: 0 for r in F.RULE_IDS}}

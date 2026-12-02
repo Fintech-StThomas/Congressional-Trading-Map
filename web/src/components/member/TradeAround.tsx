@@ -1,7 +1,8 @@
 "use client";
 // "Around this trade": what public records sit near one trade, each with its source. The review flags it met (with
-// their detail and the rules that could not be checked), the company's 8-K filings within 30 days either side (from
-// the organisation file, loaded on open; the block is left out for a build without the SEC stage), PAC money from the
+// their detail and the rules that could not be checked), the company's 8-K filings and federal contract awards within
+// 30 days either side (from the organisation file, loaded once on open; each block is left out for a build without its
+// stage; contracts are context only, TradeContracts.tsx), PAC money from the
 // company to this member in the trade's two-year cycle (full edges and ledger rows), other members trading it within
 // 7 days (from the pile_on detail), and a news-search link. Coverage decides the wording: "not available" when the org
 // file has no sec_coverage, and "no 8-K" only when coverage is complete over the whole window and the trade is
@@ -10,7 +11,7 @@
 import "@/styles/around.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { FlagDetail, OrgFileWire, SecCoverage, SecEvent } from "@/lib/types";
+import type { FlagDetail, OrgFileWire } from "@/lib/types";
 import type { TradeRow } from "@/lib/data/decode";
 import { AROUND, RULE_LABEL, type RuleId } from "@/lib/copy-flags";
 import { cycleOf, metRules } from "@/lib/domain/flags";
@@ -23,29 +24,37 @@ import { orgShard } from "@/lib/hash";
 import { ExternalIcon } from "@/components/shared/ExternalIcon";
 import { actionLabel } from "./tradeLabels";
 import { FlagDetailLine } from "./FlagDetailLine";
+import { ContractBlock } from "./TradeContracts";
 import type { TradeFlagInfo } from "./memberTrades";
 
-type Sec = { status: "loading" | "ok" | "error"; coverage?: SecCoverage; events?: SecEvent[] };
+type OrgState = { status: "loading" | "ok" | "error"; file?: OrgFileWire };
 
-function useOrgSec(org: string | null): Sec {
-  const [s, setS] = useState<Sec>({ status: "loading" });
+function useOrgFile(org: string | null): OrgState {
+  const [s, setS] = useState<OrgState>({ status: "loading" });
   useEffect(() => {
     if (!org || !org.startsWith("co:")) return;
     let live = true;
     orgShard(org)
       .then((sh) => getJSON<Record<string, OrgFileWire>>(dataUrl(`orgs/${sh}.json`)))
-      .then((m) => live && setS({ status: "ok", coverage: m[org]?.sec_coverage, events: m[org]?.sec_events }))
+      .then((m) => live && setS({ status: "ok", file: m[org] }))
       .catch(() => live && setS({ status: "error" }));
     return () => { live = false; };
   }, [org]);
   return s;
 }
 
-function SecBlock({ t }: { t: TradeRow }) {
-  const sec = useOrgSec(t.org);
+/** Loading and error lines for a company's org file; null once it is loaded (or for a trade with no company). */
+function orgPending(t: TradeRow, o: OrgState) {
   const isCo = Boolean(t.org?.startsWith("co:"));
-  if (isCo && sec.status === "loading") return <p className="nd">{AROUND.secLoading}</p>;
-  if (isCo && sec.status === "error") return <p className="nd">{AROUND.secError}</p>;
+  if (isCo && o.status === "loading") return <p className="nd">{AROUND.secLoading}</p>;
+  if (isCo && o.status === "error") return <p className="nd">{AROUND.secError}</p>;
+  return null;
+}
+
+function SecBlock({ t, o }: { t: TradeRow; o: OrgState }) {
+  const pending = orgPending(t, o);
+  if (pending) return pending;
+  const sec = { coverage: o.file?.sec_coverage, events: o.file?.sec_events };
   const state = secState(t.org, sec.coverage, t.date);
   const list = state.kind === "no_company" || state.kind === "unavailable" || state.kind === "undated" ? [] : eventsNear(sec.events, t.date);
   // Org files hold 8-Ks only near counted trades: for a deleted row an empty list proves nothing.
@@ -134,6 +143,7 @@ export function TradeAround({ t, info, flags, onClose }: { t: TradeRow; info: Tr
   const pile = flags?.pile_on as { members: string[]; observed: number; expected: number } | undefined;
   const name = (t.org && info.orgs[t.org]) || t.ticker || t.asset;
   const news = newsSearchUrl(name, t.date);
+  const org = useOrgFile(info.sec || info.contracts ? t.org : null);
   return (
     <section ref={box} id="trade-around" className="around" aria-labelledby="around-h" data-testid="trade-around">
       <header className="around__head">
@@ -151,7 +161,13 @@ export function TradeAround({ t, info, flags, onClose }: { t: TradeRow; info: Tr
         {info.sec && (
           <div className="around__part" data-testid="around-sec-part">
             <h4>{AROUND.secTitle}</h4>
-            <SecBlock t={t} />
+            <SecBlock t={t} o={org} />
+          </div>
+        )}
+        {info.contracts && t.org?.startsWith("co:") && (
+          <div className="around__part" data-testid="around-contract-part">
+            <h4>{AROUND.contractTitle}</h4>
+            {orgPending(t, org) ?? <ContractBlock t={t} org={org.file} />}
           </div>
         )}
         <div className="around__part">

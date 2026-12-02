@@ -6,7 +6,6 @@ budget and the case rule into `meta.json.publication_budget` (data dictionary: "
 data, so say why in the commit message and rerun validation.
 """
 from __future__ import annotations
-import os
 
 # ---------------------------------------------------------------- members (data dictionary: "Scope")
 MEMBER_CUTOFF = "2000-01-01"   # a person is in scope when any term ends on or after this date
@@ -27,7 +26,7 @@ SEC_EVENTS_WORKERS = 4         # parallel downloads, all through one limiter of 
 SEC_EVENTS_MAX_STREAK = 10     # consecutive failed companies after which the stage stops asking (outage, rate limit)
 
 # ---------------------------------------------------------------- federal contracts (docs/federal-contracts.md)
-# Off unless PT_ENABLE_CONTRACTS=1 (pending owner approval): no contract data and no before_contract flag otherwise.
+# Off unless PT_ENABLE_CONTRACTS=1 (pending owner approval). Context only: shown beside trades, never a review flag.
 CONTRACTS_FROM = "2012-07-01"          # earliest signing date read: the first STOCK Act periodic transaction reports
 CONTRACTS_MIN_AWARD = 10_000_000       # awards of at least this (current award amount); DoD announces every award over $7.5M
 CONTRACTS_AWARD_TYPES = ("A", "B", "C", "D")  # definitive contracts and purchase/delivery orders, not IDV vehicles
@@ -37,6 +36,7 @@ CONTRACTS_WORKERS = 6
 CONTRACTS_HISTORY_MAX_AGE = 30 * DAY   # award searches for past years and recipient profiles
 CONTRACTS_CURRENT_MAX_AGE = DAY        # award searches that reach into the current year
 CONTRACTS_MAX_PAGES = 100              # 100 awards a page; a recipient with more is listed as truncated, never silent
+CONTRACT_WINDOW_DAYS = 30              # OrgFile.contract_awards: awards signed within this many days either side of a counted trade
 
 # ---------------------------------------------------------------- trades (data dictionary: "Trade")
 LATE_DAYS = 45                 # `late` = public availability more than this many days after the transaction
@@ -76,7 +76,7 @@ WALL_YEAR_MIN = 2000                 # first year of wall-years.json
 SAMPLE_SIZE, SAMPLE_SEED = 25, 13107  # hand-check sample of trades (pipeline/build/validation_sample.csv)
 
 # ---------------------------------------------------------------- review flags (docs/review-flags.md; data dictionary: "Review flags")
-FLAGS_METHOD_VERSION = "flags-4" if os.environ.get("PT_ENABLE_CONTRACTS") == "1" else "flags-3"  # flags-4: before_contract; bump (and record in docs/review-flags.md) whenever a rule or threshold below changes
+FLAGS_METHOD_VERSION = "flags-3"     # bump (and record in docs/review-flags.md) whenever a rule or threshold below changes
 FLAGS_LARGE_MIN_LOW = 250001         # large_amount: disclosed low at least this (the STOCK Act bands $250,001-$500,000 and above)
 FLAGS_PILE_ON_DAYS = 7               # pile_on: other members' same-org, same-direction trades at most this many days apart
 FLAGS_PILE_ON_MIN_OTHERS = 2         # ... from at least this many other members
@@ -85,10 +85,6 @@ FLAGS_PILE_ON_LIFT = 3               # ... and observed >= this x expected (sum 
 FLAGS_PILE_ON_BASE_DAYS = 182        # ... base window: trade date +/- this many days (365 days, centred on the trade; flags-3, was the calendar year)
 FLAGS_PILE_ON_FLOOR = 1 / 365        # ... expected floored at this
 FLAGS_COMMITTEE_FROM = "2025-01-03"  # sector_overseen: committee rosters are the current Congress only (119th from this date)
-FLAGS_CONTRACT_DAYS = 30             # before_contract: a contract award signed 0 to this many days after a buy
-FLAGS_CONTRACT_LIFT = 3              # ... and the trade date is at least this x as likely to meet it as a random day: the
-                                     #     share of days in the base span followed by an award within the window <= 1/LIFT
-FLAGS_CONTRACT_BASE_DAYS = 182       # ... base span: trade date +/- this many days, cut to the award data's coverage
 FLAGS_RECENT_DAYS = 30               # flags.json: every flagged trade made public in the last this many days of the build
 FLAGS_MIN_RULES_LISTED = 2           # flags.json: and every trade meeting at least this many rules
 FLAGS_MAX_ROWS = 10000               # flags.json row cap, about 1.3 MB (most rules, then newest public date, then id); stated in the file

@@ -75,7 +75,7 @@ Times and peak memory (resident set of the whole process, which only grows) from
 | `lda` | `lda/` | LDA API pages (off unless `PT_ENABLE_LDA=1`) | `edges/lda.jsonl`, `orgs/lda.jsonl`, `sources/lda.json` | 0 s | |
 | `congress` | `congress/` | cached Congress.gov pages (off unless `PT_ENABLE_CONGRESS=1`) | `build/congress/` only (no plug-in file) | 0 s | |
 | `holdings` | `holdings/` | HF `ZipLime/congress-trading` (by commit), build files | `web/public/data/holdings/`, `holdings-index.json`, `edges/holdings_owns.jsonl`, `orgs/holdings.jsonl`, `sources/holdings.json`, `holdings_rows.json` | 21-23 s | 1.7 GB |
-| `assemble` | `assemble/` | every plug-in file, `trades_resolved.parquet`; for review flags `companies.json`, `committees.json`, `crosswalk/committee_sectors.csv` and, when present, `sec_events.json` | every other file in `web/public/data/` (staging dir, then swap) | 84 s | 4.2 GB |
+| `assemble` | `assemble/` | every plug-in file, `trades_resolved.parquet`; for review flags `companies.json`, `committees.json`, `crosswalk/committee_sectors.csv` and, when present, `sec_events.json` and `contract_awards.json` (context on org files) | every other file in `web/public/data/` (staging dir, then swap) | 84 s | 4.2 GB |
 | `holdings_publish` | `run.py` | the newly published member files | the holdings files again, with this build's overlaps; `meta.json.reports.holdings` | 21-23 s | |
 | `validate` | `validate.py` | `web/public/data/`, `trades*.parquet` | `validation_sample.csv` | 13 s | |
 
@@ -95,7 +95,7 @@ pipeline/
   fec/                download -> load (parse) -> refs (identities) -> build (rules, edges, orgs; conduits = the reviewed conduit lists) -> run (write, checks; crosscheck = weball);
                       spending + spending_oppexp + receipts + purposes_api + sponsors_api + totals_api (-> campaign_finance.json)
   sec_events/         submissions (EDGAR download, paging, coverage) -> run (the stage, sec_events.json) ; window (OrgFile rule)
-  contracts/          api (USAspending, cached) -> crosswalk (reviewed UEI rows) -> run (contract_awards.json); candidates; off, pending owner approval
+  contracts/          api (USAspending, cached) -> crosswalk (reviewed UEI rows) -> run (contract_awards.json) ; window (OrgFile rule); candidates; off
   holdings/           source (download) -> run (parse, resolve, emit) -> rules + address_rules (redaction) -> validate (+ address_check gate)
   lda/                download -> build (parse) -> match (identities) -> edges -> run (write, checks); off by default
   congress/           download -> facts (parse, exact ids) -> run (fact table, review sample); off by default, unpublished

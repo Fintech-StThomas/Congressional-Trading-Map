@@ -2,15 +2,13 @@
 // split out of types.ts to keep it under the line cap. Data dictionary: "Review flags" and "SEC 8-K events";
 // method: docs/review-flags.md. A flag means only that a published rule was met: a prompt for reporting, not a finding.
 
-/** Per-rule detail of a met rule, by rule id: late | large_amount | pile_on | money_both_ways | sector_overseen |
- * before_contract (pending owner approval; docs/federal-contracts.md). */
+/** Per-rule detail of a met rule, by rule id: late | large_amount | pile_on | money_both_ways | sector_overseen. */
 export type FlagDetail =
   | { lag_days: number }
   | { low: number }
   | { members: string[]; observed: number; expected: number } // <= 5 member ids, nearest in time first; expected to 3 decimals
   | { edge: string }                                          // a pac_money edge id (or a ledger row, which has no published id)
-  | { committee: string }                                     // cmte:<thomas id>
-  | { award: string; piid: string | null; signed: string; days: number; amount: number; share: number }; // USAspending award id; share to 3 decimals
+  | { committee: string };                                    // cmte:<thomas id>
 
 /** evaluated + not_evaluated = counted trades. Not evaluated is never "not met". */
 export type FlagCounts = { met: number; evaluated: number; not_evaluated: number };
@@ -35,6 +33,14 @@ export type ReviewFlags = {   // flags.json
 
 /** meta.json.flags: the summary /method reads; absent in older builds. */
 export type MetaFlags = { method_version: string; file: string; rules: { [ruleId: string]: FlagCounts }; trades_counted: number; trades_flagged: number; statement: string };
+
+/** A federal contract award to a company (OrgFile.contract_awards; docs/federal-contracts.md). Context only, never a
+ * review flag. `id` is USAspending's award id (www.usaspending.gov/award/<id>); `amount` is the award's current value,
+ * which for many contracts is a ceiling over several years, not money paid on the signing date. */
+export type ContractAward = {
+  id: string; piid: string | null; date: string; amount: number; agency: string | null; subagency: string | null;
+  description: string; recipient: string;
+};
 
 /** The span of a company's SEC filings that was read: inside it the 8-K list is complete when `complete`. */
 export type SecCoverage = { from: string; to: string; complete: boolean };

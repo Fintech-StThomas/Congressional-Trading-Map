@@ -549,7 +549,7 @@ Rules:
 `type SecEvent = { date: string /* filingDate */; accepted: string | null /* acceptanceDateTime, UTC */; form: "8-K" | "8-K/A"; items: string[] /* "2.02" */; accession: string; url: string /* www.sec.gov/Archives */ }`.
 Targets: every `co:<CIK>` org of a counted trade. `coverage[cik]` is the span read (`from` = earliest filingDate read, never before 2011-12-02; `to` = latest);
 inside it the list is complete, so no event there means no 8-K was filed. `complete` is false when an older page failed. A company whose fetch failed has no
-`coverage` entry and is in `report.failed`. Missing is never zero: an org file without `sec_coverage` (failed, stage not run, older release) means "not available", never "no filings". A foreign issuer files 6-K, not 8-K, so its list is empty. Validated by `pipeline/validate_sec_events.py`.
+`coverage` entry and is in `report.failed`. Missing is never zero: an org file without `sec_coverage` (failed, stage not run, older release) means "not available", never "no filings". A foreign issuer files 6-K, not 8-K, so its list is empty. Validated by `pipeline/validate_sec_events.py`. **Federal contracts** (pending owner approval, off unless `PT_ENABLE_CONTRACTS=1`, context only, never a flag) follow the same window rule: org files gain `contract_coverage` (`[from, to][]`) and `contract_awards` (`{ id, piid, date, amount, agency, subagency, description, recipient }[]`, $10M+ awards signed within 30 days either side of a dated counted trade) together, only for companies with reviewed rows in `pipeline/crosswalk/contract_recipients.csv`; absent means "not shown", never "no contracts". Shapes, crosswalk and checks (`pipeline/validate_contracts.py`): [`docs/federal-contracts.md`](federal-contracts.md).
 
 ## Review flags (`flags.json`, `TradeFile.flags`)
 
@@ -557,8 +557,7 @@ Five fixed rules evaluated on every counted trade, every build (method and limit
 
 ```ts
 type FlagDetail = { lag_days: number } | { low: number } | { members: string[]; observed: number; expected: number } // late | large_amount | pile_on (<= 5 ids, nearest first; expected to 3 decimals)
-  | { edge: string } | { committee: string } // money_both_ways | sector_overseen (cmte:<thomas id>)
-  | { award: string; piid: string | null; signed: string; days: number; amount: number; share: number }; // before_contract (flags-4 draft, pending owner approval): USAspending award id, signed date, days after the trade, award amount, share of nearby days with such an award (3 decimals)
+  | { edge: string } | { committee: string }; // money_both_ways | sector_overseen (cmte:<thomas id>)
 type FlagCounts = { met: number; evaluated: number; not_evaluated: number }; type FlagBaseline = { kind: "chance" | "descriptive"; expected_met: number | null; expected_share: number | null; method: string; expected_others_sum?: number; observed_others_sum?: number; expected_others_mean?: number | null }; // FlagCounts: evaluated + not_evaluated = counted trades. FlagBaseline: trades expected to meet the rule by chance (1 decimal) and that / evaluated; null for descriptive rules and without data; pile_on adds the other-member sums (docs/review-flags.md, "Expected by chance")
 type ReviewFlags = {          // flags.json
   method_version: string; build_date: string; statement: string; // build_date: UTC date of the build (the "last 30 days" end)
@@ -570,7 +569,7 @@ type ReviewFlags = {          // flags.json
 ```
 
 The committee table is `pipeline/crosswalk/committee_sectors.csv` (`committee_id, committee_name, sic_prefixes, sic_excluded, basis`: SIC prefixes of 2 to 4 digits separated by `;`, a company's 4-digit SIC code matching when it starts with a listed prefix and with no excluded one; `basis` the chamber-rule clause and every change; drafted for team review; assignments are current rosters applied back to 2025-01-03, changes during the Congress not dated). The
-`before_contract` (pending owner approval, only with `PT_ENABLE_CONTRACTS=1`, method `flags-4`) reads `pipeline/build/contract_awards.json`, written by the `contracts` stage from the reviewed rows of `pipeline/crosswalk/contract_recipients.csv` (`uei, recipient_name, org_id, relation, listed_parent, valid_from, valid_to, evidence, note, reviewed_by, reviewed_on`; rows without `reviewed_by` are ignored). Shapes and the review steps: [`docs/federal-contracts.md`](federal-contracts.md). The flags do not read `sec_events.json`; a company's 8-Ks are context only (`OrgFile.sec_events`, "Around this trade").
+flags do not read `sec_events.json`; a company's 8-Ks are context only (`OrgFile.sec_events`, "Around this trade").
 
 ## Rules the pipeline must keep
 

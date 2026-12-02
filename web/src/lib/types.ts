@@ -187,6 +187,8 @@ type OrgFile = {
   years?: [number, number];   // earliest first year and latest last year over all its ties
   sec_coverage?: SecCoverage; // SEC 8-K span read for the company; absent = not available (never "no filings")
   sec_events?: SecEvent[];    // the company's 8-K filings within 30 days either side of a dated counted trade in it, by date
+  contract_coverage?: [string, string][]; // federal award spans read (reviewed recipients); absent = not in the award data
+  contract_awards?: ContractAward[];       // $10M+ awards signed within 30 days either side of a dated counted trade, by date
 };
 
 type Wall = {                 // wall.json, rows sorted by id, one per member in members.json
@@ -214,7 +216,7 @@ type Board = {
   states: { [state: string]: string[] };        // current member ids, senators first
 };
 // END CONTRACT
-import type { FlagDetail, SecCoverage, SecEvent } from "./types-flags.ts";
+import type { ContractAward, FlagDetail, SecCoverage, SecEvent } from "./types-flags.ts";
 export type { CampaignFinance, LoanRow, ReceiptsRow, LeadershipPacYear, LeadershipPacCategory, LeadershipPacPurpose } from "./types-finance.ts";
 
 export type {
@@ -269,4 +271,4 @@ export type Meta = {
 };
 
 export type { DelayBands, DelayGroup, DelayMemberCol, Delays } from "./types-delays.ts";
-export type { FlagDetail, FlagCounts, FlagBaseline, FlagRule, ReviewFlags, MetaFlags, SecCoverage, SecEvent } from "./types-flags.ts";
+export type { ContractAward, FlagDetail, FlagCounts, FlagBaseline, FlagRule, ReviewFlags, MetaFlags, SecCoverage, SecEvent } from "./types-flags.ts";

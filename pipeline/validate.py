@@ -3,7 +3,7 @@
 Reads the published tree and pipeline/build/trades*.parquet. Checks (a) the schema of every output file, (b)
 invariants: row counts across joins, evidence and endpoints, by_year sums and order, owner never defaulted, ledger
 completeness and caps, the Case rule re-derived from published edges, cross-file counts (members, wall, wall-years, org
-index, meta), SEC 8-K events (validate_sec_events), review flags (validate_flags), no minor's name in trade text; and
+index, meta), 8-K events and contracts (validate_org_context), review flags (validate_flags), no minor's name in trade text; and
 writes (c) a reproducible sample of 25 trades for hand checking (pipeline/build/validation_sample.csv). Exits non-zero on any failure.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ from .validate_delays import check_delays
 from .validate_fec_conduits import check_conduits
 from .validate_flags import check_flags
 from .validate_fec_spending import check_campaign_finance, load_links
-from .validate_sec_events import ORG_SEC_KEYS, check_org_sec, check_sec_file
+from .validate_org_context import ORG_CONTEXT_KEYS, check_context_file, check_org_context
 from .validate_trade_amendments import check_folding, check_trade_file, counted_rows, lag_null_is_valid
 
 OWNERS = {"self", "spouse", "joint", "dependent", "unspecified"}
@@ -415,13 +415,13 @@ def main() -> int:
         for cov in mf["coverage"]:
             c.check(cov["trades"] in ("full", "partial", "none", "n/a") and cov["money"] in ("full", "partial", "none"), "schema", f"{where} coverage")
 
-    sec, sec_days = check_sec_file(c)   # SEC 8-K events: optional org fields, re-derived from sec_events.json
+    ctx = check_context_file(c)   # SEC 8-K events and federal contracts: optional org fields, re-derived from their files
     for k in sorted({shard(o) for o in orgs}):
         doc = read_json(OUT / "orgs" / f"{k}.json")
         for oid, of in doc.items():
             c.check(shard(oid) == k, "org in the right shard", oid)
-            c.check(set(of) - ORG_SEC_KEYS == {"org", "ties", "ledger_totals", "chambers", "years"}, "schema", f"orgs/{k}:{oid} keys")
-            check_org_sec(c, sec, sec_days, oid, of)
+            c.check(set(of) - ORG_CONTEXT_KEYS == {"org", "ties", "ledger_totals", "chambers", "years"}, "schema", f"orgs/{k}:{oid} keys")
+            check_org_context(c, ctx, oid, of)
             shape(c, of["org"], ORG_SUMMARY, f"orgs/{k}:{oid}")
             c.check(of["org"] == orgs_by_id.get(oid), "org file summary equals orgs.json", oid)
             c.check(set(of["chambers"]) == {"rep", "sen"} and sum(of["chambers"].values()) == of["org"]["degree"], "org chambers sum to degree", oid)
