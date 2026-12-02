@@ -93,13 +93,19 @@ and to units the company bought later are only counted where a reviewed row says
 
 ## Measured on all candidate rows (not a published figure)
 
-See "Measurement" below; it treats every proposed row as reviewed, which overstates what a reviewed crosswalk would
-cover and includes rows a reviewer would reject.
+Measured 2026-12-02 with every proposed row treated as reviewed (952 rows after dropping the 12 UEIs proposed for two
+companies; 242 companies, 23,427 awards of $10M+, no failed lookups) over the trades snapshot in `pipeline/build`:
+**557 of 13,463 evaluated buys met the rule (4.1%), against 535 expected by chance (4.0%): observed / chance 1.04**,
+within one standard deviation of chance (about 23). One member's trades made up 191 of the 557, and one company 74.
+This overstates what a reviewed crosswalk would cover and includes rows a reviewer would reject, but it gives no sign
+that buys land before contract awards more often than chance. An earlier name-matched trial on this branch found 0 of
+297 company-member pairs significant, against about 3 expected by chance.
 
 ## Owner decision needed
 
 1. Whether `before_contract` becomes a review flag (flags-4). The 8-K rule was rejected on 2026-11-26 because it
-   fired at the chance rate; the measurement below gives the same comparison for this rule.
+   fired at the chance rate (observed / chance 1.03); this rule measured 1.04 (above). On that precedent the
+   recommendation is not to publish it as a flag, and to keep contract awards, if wanted, as context like the 8-Ks.
 2. Who reviews crosswalk rows, and how many companies are enough to publish.
 
 Until both are settled, keep `PT_ENABLE_CONTRACTS` unset in the daily workflow.
