@@ -1,10 +1,15 @@
-<!-- Plan for taking Paper Trail to a public audience: identity, funding, credibility, coverage, distribution. -->
+<!-- Proposal for taking Paper Trail to a public audience: identity, funding, credibility, coverage, distribution. -->
 # Growth plan: from class project to public product
 
-Drafted 2026-12-06 from two brainstorms in a chat session (2026-12-05), reviewed against `STATUS.md`,
-`docs/PRODUCT-PLAN.md`, `docs/SOURCE-EXPANSION.md` and checks run on 2026-12-06. This plan adds an audience and a
-funding track to `PRODUCT-PLAN.md`; it does not replace that plan's order (release reliability → citations →
-analysis → investigation views → distribution and sources). It reopens no settled decision.
+A proposal, drafted 2026-12-06 UTC (the evening of 2026-12-05 in America/Chicago) from two chat brainstorms: one on
+reaching a real audience (a professional product, perhaps a small donate link for hosting, officials beyond Congress),
+one on standing apart from other class projects that, by the owner's account, share the name "Paper Trail" and the
+same public sources. The ideas were checked against `STATUS.md`, `docs/PRODUCT-PLAN.md` and
+`docs/SOURCE-EXPANSION.md`, and one of them was measured (`docs/house-clerk-direct.md`).
+
+This plan adds an audience and a funding track to `PRODUCT-PLAN.md`. It does not replace that plan's order and it
+reopens no settled decision. Nothing outside this repository was checked unless a line says so; section 4 lists what
+was not.
 
 **Owner gate.** Every item marked **owner** waits for the owner or the team. So does anything else, marked or not, that
 spends money, contacts a person or an organisation (applications, outreach, posts, messages), creates an account,
@@ -15,83 +20,82 @@ those; it lists them so the owner can decide.
 
 | Idea | Verdict | Why |
 |---|---|---|
-| Sell an API, a paid tier, ads | **Dropped** | 5 U.S.C. 13107(c) and 52 U.S.C. 30111(a)(4); settled "free, no ads" |
-| Donate button next to a trade or a post | **Changed** | Settled: no donation prompts on data pages. A site footer also appears on data pages, so even a footer Support link needs the owner's reading of that decision; counsel should say whether 13107(c)'s solicitation bar reaches it |
-| Rebuild House trades from Clerk files to be fresher | **Changed** | Measured: the dataset holds all 7,762 PTRs in the Clerk's 2014 to 2026 indexes, up to the same day. Use the Clerk as an independent check instead (`docs/house-clerk-direct.md`) |
-| Attribute Clerk filings by district and date | **Dropped** | Gives the wrong member for Manning's and McCormick's 2025 PTRs (DocIDs in `docs/house-clerk-direct.md`); names are never a matching method |
-| Ingest Senate eFD | **Blocked** | Terms-gated site; owner and counsel decision (`SOURCE-EXPANSION.md` 3.1) |
-| Federal judges (CourtListener), executive branch (OGE 278) | **Kept, gated** | Assets are named in text with no ticker; a tie needs a reviewed crosswalk, like `org_overrides.csv`. New entity kinds need a contract change |
-| Vercel Pro for cost | **Reframed** | Pro already ended 2026-11-26 (STATUS). The real costs are the R2 release archive (about 86 GB a year unthinned) and the r2.dev rate limit |
-| Vercel open-source sponsorship, Cloudflare Project Galileo | **Kept, unverified** | Programs recalled, not checked this session; check eligibility before applying |
-| New name or custom domain | **Kept, owner** | The team reports several class projects named "Paper Trail" at the December 2026 presentations (team's account; not otherwise sourced) |
-| Homepage built on our standards | **Kept** | Exact-key ties, chance baselines, citable releases, validation counts are already true and unusual |
-| Saved boards, embeds, feeds, exports | **Already planned** | `PRODUCT-PLAN.md` R3.2 and R4.1 |
+| Sell an API, a paid tier, ads | **Dropped** | Settled: free, no ads; 5 U.S.C. 13107(c) (STATUS). FEC data carries a similar limit, 52 U.S.C. 30111(a)(4) (`SOURCE-EXPANSION.md` 3.6, not re-verified there) |
+| Donate link | **Owner and counsel** | Settled: no donation prompts on data pages. A site footer also appears on data pages, so even a footer link needs the owner's reading of that decision, and counsel's view on whether 13107(c)'s solicitation bar reaches it |
+| Rebuild House trades from Clerk files to be fresher | **Dropped** | Measured on one snapshot: the dataset lists all 7,762 PTRs in the Clerk's 2014 to 2026 indexes, up to the same filing date (`docs/house-clerk-direct.md`). The Clerk's index becomes an independent check instead |
+| Attribute Clerk filings by district and date | **Dropped** | Gives the wrong member for five 2025 PTRs (same document); names are never a matching method |
+| Senate holdings from eFD | **Blocked** | Owner and counsel decision (`SOURCE-EXPANSION.md` 3.1) |
+| Officials beyond Congress (federal judges, executive branch) | **Deferred, owner** | `PRODUCT-PLAN.md` puts executive, judicial and state populations outside the first release. Sources, identifiers and terms for them were not examined; a survey like `SOURCE-EXPANSION.md` comes first |
+| Paying for hosting | **Measure first** | Vercel has been on the free plan since 2026-11-23 (STATUS). STATUS carries two estimates for the R2 release archive (about 12 MB a day from one measured day with each distinct file stored once; about 86 GB a year unthinned in its next-actions list). No bill was looked at |
+| In-kind hosting programmes, grants, sponsorship | **Owner, unchecked** | No programme's terms or eligibility were read |
+| New name or custom domain | **Owner** | The name clash is the owner's account; no other project was examined. A custom domain for R2 is already listed in STATUS (r2.dev answered 429 on 2026-11-16) |
+| Homepage that states the project's standards | **Kept** | The standards are settled decisions and published method (section 2, C2); each claim must be checked against the build before it is shown |
+| Saved boards, embeds, feeds, share images, exports | **Already built** | `PRODUCT-PLAN.md` R3.2 and R4.1 (STATUS) |
 
 ## 2. Tracks
 
 ### A. Identity (owner)
 
-1. Choose: keep "Paper Trail" with a distinctive domain, or rename. Shortlist from the brainstorm: Red Thread (matches
-   the board and "red means a tie"), As Filed, Matter of Record. Before choosing, check domain, GitHub, USPTO and
-   social handles.
-2. Buy the domain (spends money); point Vercel at it (deployment settings); put R2 behind a custom domain at the same time (already an optimisation in
-   STATUS: r2.dev answered 429 on 2026-11-16).
+1. Choose: keep "Paper Trail" with a domain of its own, or rename. Names floated in the brainstorm, none checked for
+   availability or prior use: Red Thread, As Filed, Matter of Record. Checking domain, GitHub, trademark and social
+   handles comes before choosing.
+2. Buying a domain spends money; pointing Vercel and R2 at it changes deployment settings.
 3. A rename touches `README.md`, site metadata, the pitch material and the repository name; do it in one pull request.
 
 ### B. Funding (owner, every item)
 
-1. Know the bill first: measure the R2 archive after retention is decided (`docs/RELEASE-OPERATIONS.md`). Whether
-   storage is the main R2 cost (egress pricing) was not checked this session.
-2. **Owner:** apply for in-kind hosting programmes (Cloudflare Project Galileo; Vercel's open-source programme) after
-   checking current eligibility. An application is contact and may create an account.
-3. **Owner:** GitHub Sponsors on the repository (creates an account; no prompt on the site).
-4. **Owner:** if readers are asked at all, one link to a `/support` page that states costs, who pays, and that money
-   never buys coverage or changes data (see the donate row above on footers and 13107(c)). Open Collective through a
-   fiscal sponsor is one way to show expenses openly; its terms were not checked.
-5. **Owner:** grants once there is a domain and one story that cites the site: journalism and civic-tech funders, and
-   the university. The pitch material in `docs/pitch/` is most of an application.
+1. Know the bill first. Observe R2 usage once release retention is decided (`docs/RELEASE-OPERATIONS.md`); R2 pricing
+   was not read for this plan.
+2. If there is a bill worth covering, the options from the brainstorm are in-kind hosting programmes, a sponsorship
+   account for the repository, grants, and a `/support` page that states costs, who pays, and that money never buys
+   coverage or changes data. Each one is an application, an account or a published page, and each needs its terms read
+   and the 13107(c) question answered first.
 
-### C. Credibility: what makes this project different (no owner gate unless noted)
+### C. Credibility: what the project can show for itself (no owner gate unless noted)
 
-1. **Clerk index check** (started, report only): every PTR the Clerk lists is in the build, by DocID. Next: define a
-   `meta.json` report line in the data dictionary; then (**owner**) run it in the daily job, a scheduled-job change, and
-   show it on `/status` (wording, and report-only versus blocking).
-2. **Homepage claims**, each linked to its proof: every red line names both ends in a filed record; every flag is
-   compared against chance; every figure has a permanent, citable link; N checks passed on this release. Copy goes
-   through the wording rules; layout through the `impeccable` skill.
-3. Finish the open human reviews (trade sample, McCaul, 205 org overrides, committee-to-SIC table). Unfinished
-   sign-offs are the weakest point in a public launch.
-4. Before launch (**owner**): a media-law review, for example through a law school clinic or the Reporters Committee
-   for Freedom of the Press (whether either takes this project, and at what cost, was not checked).
+1. **Clerk index check** (started, report only): `python -m pipeline.clerk_index` compares the trades dataset with the
+   House Clerk's yearly filing index by DocID. Next: define a `meta.json` report line in the data dictionary; then
+   (**owner**) run it in the daily job, a scheduled-job change, and decide whether and how `/status` shows it.
+2. **Homepage claims**, each linked to its proof and each verified against the current build before it ships.
+   Candidates: a tie is drawn only when a filed record names both ends or a published rule is met (settled decision);
+   where a flag rule has a chance baseline, the baseline is shown beside the count (`docs/review-flags.md`); pages
+   served from an archived release have a permanent link (STATUS, citations); the validator's check and failure counts
+   for the release. Copy goes through the wording rules; layout through the `impeccable` skill.
+3. Finish the open human reviews listed in STATUS (trade sample and the McCaul recheck, 205 company overrides, the
+   committee table that `docs/review-flags.md` says is drafted for team review). Open sign-offs are stated limits today
+   (`docs/pitch/limits.md`); a public launch makes them more visible.
+4. Before launch (**owner**): a media-law review. Who could give one, and at what cost, was not looked into.
 
 ### D. Coverage (in `SOURCE-EXPANSION.md` order, each behind its gate)
 
-1. Lobbying: team signs off the LDA sample (already the plan).
-2. House votes as plain records (exact bioguide ids).
+1. Lobbying: the team signs off the LDA sample (settled decision).
+2. House votes as plain records (exact bioguide ids; `SOURCE-EXPANSION.md` 3.2).
 3. Senate holdings: owner and counsel decision on eFD.
-4. New groups, each starting as a small reviewed set: federal judges, then executive officials. Both need a new entity
-   kind in the contract and a reviewed asset crosswalk.
+4. Officials beyond Congress: a feasibility survey first (**owner** decides whether to start one). It would need a new
+   entity kind in the data contract and exact identifiers or a reviewed crosswalk, as for every existing source.
 
-### E. Distribution (after A, and after R1 releases are live)
+### E. Distribution (after A)
 
-1. Share images per member, sitemap and schema.org markup (site code; a merge to `main` deploys, so the owner merges).
-2. **Owner:** feeds exist; an email digest and a neutral bot post per new flagged filing (same titles as the feed) each
-   need an account and post publicly.
-3. **Owner:** newsroom outreach with a per-state delegation page; data-journalism communities (IRE, NICAR). Outreach is
-   drafted by agents, never sent by them. A "how to cite us" page is site code, as in E1.
-4. Measure with the existing cookie-free Vercel Analytics; no new tracking.
+1. Not built yet, site code: a sitemap, structured-data markup, a "how to cite" page. A merge to `main` deploys, so
+   the owner merges.
+2. **Owner:** anything that posts or contacts: an email digest, a bot account, newsroom or community outreach.
+   Agents may draft; they never send.
+3. Measure with the existing cookie-free Vercel Analytics; no new tracking.
 
 ## 3. Order
 
-1. Now: C1 report (done in this branch), this plan, STATUS.
-2. Owner decisions, in one sitting: name/domain (A1), Support link (B4), Clerk check display (C1), media-law review (C4).
-3. Then, as the owner approves each: domain + R2 custom domain (A2) → homepage claims (C2) → C1 in the daily job →
-   human reviews (C3).
-4. Then distribution (E) in step with `PRODUCT-PLAN.md` R4.1; sources (D) one at a time.
+1. Done in this change: the C1 report and findings, this plan, the STATUS entry.
+2. Owner decisions, which can be taken together: name and domain (A1), whether readers are ever asked for money (B2),
+   showing the Clerk check (C1), media-law review (C4), a survey of officials beyond Congress (D4).
+3. Without waiting for those: the `meta.json` line for C1, the human reviews (C3), drafting homepage claims (C2).
+4. Then, as the owner approves each: domain (A2), C1 in the daily job, homepage, distribution (E), sources (D) one at
+   a time.
 
 ## 4. Not checked
 
-- Sponsorship programme terms, Vercel Hobby terms on donation links, Open Collective and fiscal-sponsor terms, R2
-  pricing, media-law help, and grant deadlines were not fetched.
+- Any hosting, sponsorship or grant programme; Vercel's or Cloudflare's current terms and prices; who gives media-law
+  help. None was fetched.
 - Whether 5 U.S.C. 13107(c) or 52 U.S.C. 30111(a)(4) limit donations, sponsorships or grants for a site built on this
   data: a question for counsel, not answered here.
+- Other projects using the name "Paper Trail", and whether any proposed name or domain is free.
+- Sources for judges and executive-branch officials.

@@ -14,7 +14,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from pipeline import clerk_index
-from pipeline.clerk_index import dataset_filings, latest_hf_root, parse_index, read_zip, reconcile
+from pipeline.clerk_index import dataset_filings, dataset_identity, latest_hf_root, parse_index, read_zip, reconcile
 
 XML = b"""\xef\xbb\xbf<?xml version="1.0" encoding="utf-8"?>
 <FinancialDisclosure>
@@ -30,12 +30,14 @@ XML = b"""\xef\xbb\xbf<?xml version="1.0" encoding="utf-8"?>
     <StateDst>MD06</StateDst><Year>2025</Year><FilingDate>1/6/2026</FilingDate><DocID>20000003</DocID></Member>
 </FinancialDisclosure>"""
 Y = {2025}
+D25, D26, D19 = date(2025, 2, 1), date(2026, 1, 6), date(2019, 5, 1)
 
 
 def test_parse_index_reads_every_filing():
-    rows = parse_index(XML)
+    rows = parse_index(XML, 2025)
     assert [r["doc_id"] for r in rows] == ["20000001", "8000001", "10000001", "20000002", "20000003"]
-    assert rows[0] == {"doc_id": "20000001", "type": "P", "state_district": "AL04", "filed": date(2025, 9, 10)}
+    assert rows[0] == {"doc_id": "20000001", "type": "P", "state_district": "AL04", "filed": date(2025, 9, 10),
+                       "index": 2025}
 
 
 def test_read_zip_takes_the_xml_member(tmp_path):
@@ -55,31 +57,48 @@ def test_read_zip_refuses_an_unexpected_layout(tmp_path):
 
 
 def test_reconcile_counts_by_docid_only():
-    dataset = {"20000001": ("ok", 2025), "20000003": ("ok", 2026), "99": ("ok", 2025)}
-    rep = reconcile(parse_index(XML), dataset, as_of=date(2025, 12, 4), years=Y, grace_days=7)
+    dataset = {"20000001": ("ok", D25), "20000003": ("ok", D26), "99": ("ok", D25)}
+    rep = reconcile(parse_index(XML, 2025), dataset, as_of=date(2025, 12, 4), years=Y, grace_days=7)
     assert rep["clerk_rows"] == 5 and rep["clerk_ptrs"] == 4      # the candidate report (C) is not a PTR
     assert rep["in_dataset"] == 2 and rep["dataset_status"] == {"ok": 2}
     assert [m["doc_id"] for m in rep["missing"]] == ["8000001"]
     assert [m["doc_id"] for m in rep["pending"]] == ["20000002"]
-    assert rep["missing_by_year"] == {2025: 1}
-    assert rep["not_in_index"] == ["99"] and rep["not_in_index_by_year"] == {2025: 1}
+    assert rep["missing_by_year"] == {"2025": 1}
+    assert rep["not_in_index"] == ["99"] and rep["not_in_index_by_year"] == {"2025": 1}
+
+
+def test_reconcile_reports_each_index_and_the_latest_filing_on_each_side():
+    one = (b"<FinancialDisclosure><Member><FilingType>P</FilingType><StateDst>OH01</StateDst>"
+           b"<FilingDate>3/2/2026</FilingDate><DocID>20000009</DocID></Member></FinancialDisclosure>")
+    rows = parse_index(XML, 2025) + parse_index(one, 2026)
+    rep = reconcile(rows, {"20000001": ("ok", D25), "5": ("ok", None)}, as_of=date(2026, 2, 1), years={2025, 2026})
+    assert rep["index_years"] == {"2025": {"rows": 5, "ptrs": 4}, "2026": {"rows": 1, "ptrs": 1}}
+    assert rep["latest_filed"] == {"clerk_ptrs": "2026-03-02", "dataset_house": "2025-02-01"}
+    assert reconcile([], {}, as_of=D26, years=Y)["latest_filed"] == {"clerk_ptrs": None, "dataset_house": None}
+
+
+def test_the_report_serialises_when_a_missing_ptr_is_undated():
+    rows = parse_index(XML.replace(b"<FilingDate>9/10/2025</FilingDate>", b"<FilingDate />"), 2025)
+    rep = reconcile(rows, {}, as_of=date(2026, 2, 1), years=Y)
+    assert rep["missing_by_year"] == {"2025": 2, "2026": 1, "undated": 1}
+    assert json.loads(clerk_index.dumps(rep))["missing_by_year"] == rep["missing_by_year"]
 
 
 def test_a_ptr_filed_in_another_year_than_its_index_is_not_missing():
     # 20000003 sits in the 2025 index but was filed in January 2026 (the Clerk's 2025FD.xml has such rows)
-    dataset = {d: ("ok", 2025) for d in ("20000001", "8000001", "20000002")} | {"20000003": ("ok", 2026)}
+    dataset = {d: ("ok", D25) for d in ("20000001", "8000001", "20000002")} | {"20000003": ("ok", D26)}
     rep = reconcile(parse_index(XML), dataset, as_of=date(2026, 2, 1), years=Y)
     assert rep["missing"] == [] and rep["in_dataset"] == 4
 
 
 def test_not_in_index_counts_any_listed_row_and_only_years_read():
-    dataset = {"10000001": ("ok", 2025), "77": ("ok", 2019), "78": ("ok", 2025)}
+    dataset = {"10000001": ("ok", D25), "77": ("ok", D19), "78": ("ok", D25), "79": ("ok", None)}
     rep = reconcile(parse_index(XML), dataset, as_of=date(2025, 12, 31), years=Y)
-    assert rep["not_in_index"] == ["78"]        # 10000001 is listed (as a C row); 77 is from a year not read
+    assert rep["not_in_index"] == ["78"]        # 10000001 is listed (as a C row); 77 is from a year not read; 79 undated
 
 
 def test_reconcile_lists_failed_extractions():
-    dataset = {"20000001": ("failed", 2025), "8000001": ("ok", 2025), "20000002": ("ok", 2025), "20000003": ("ok", 2026)}
+    dataset = {"20000001": ("failed", D25), "8000001": ("ok", D25), "20000002": ("ok", D25), "20000003": ("ok", D26)}
     rep = reconcile(parse_index(XML), dataset, as_of=date(2025, 12, 31), years=Y)
     assert rep["failed"] == ["20000001"] and rep["missing"] == [] and rep["pending"] == []
     assert rep["dataset_status"] == {"failed": 1, "ok": 3}
@@ -88,7 +107,7 @@ def test_reconcile_lists_failed_extractions():
 def test_blank_filing_date_is_kept_and_never_pending():
     rows = parse_index(XML.replace(b"<FilingDate>1/16/2025</FilingDate>", b"<FilingDate />"))
     assert rows[1]["filed"] is None
-    dataset = {d: ("ok", 2025) for d in ("20000001", "20000002", "20000003")}
+    dataset = {d: ("ok", D25) for d in ("20000001", "20000002", "20000003")}
     rep = reconcile(rows, dataset, as_of=date(2025, 12, 4), years=Y)
     assert rep["undated_ptrs"] == 1 and rep["pending"] == []
     assert rep["missing"] == [{"doc_id": "8000001", "filed": None, "state_district": "GA12"}]
@@ -99,7 +118,8 @@ def write_snapshot(root, rows):
     d = root / "data" / "political_filings"
     d.mkdir(parents=True)
     pq.write_table(pa.Table.from_pylist(rows, schema=pa.schema(
-        [("chamber", pa.string()), ("docId", pa.string()), ("extractionStatus", pa.string()), ("filingDate", pa.date32())])),
+        [("chamber", pa.string()), ("docId", pa.string()), ("extractionStatus", pa.string()), ("filingDate", pa.date32()),
+         ("identitySource", pa.string()), ("memberId", pa.string())])),
         d / "2025-00000-of-00001.parquet")
 
 
@@ -108,7 +128,18 @@ def test_dataset_filings_keeps_every_house_filing(tmp_path):
         {"chamber": "house", "docId": "20000003", "extractionStatus": "ok", "filingDate": date(2026, 1, 6)},
         {"chamber": "house", "docId": "8000001", "extractionStatus": "failed", "filingDate": date(2025, 1, 16)},
         {"chamber": "senate", "docId": "abc", "extractionStatus": "ok", "filingDate": date(2025, 3, 1)}])
-    assert dataset_filings(tmp_path) == {"20000003": ("ok", 2026), "8000001": ("failed", 2025)}
+    assert dataset_filings(tmp_path) == {"20000003": ("ok", date(2026, 1, 6)), "8000001": ("failed", date(2025, 1, 16))}
+
+
+def test_dataset_identity_counts_sources_and_lists_filings_without_a_member(tmp_path):
+    row = {"chamber": "house", "extractionStatus": "ok", "filingDate": D25}
+    write_snapshot(tmp_path, [
+        row | {"docId": "1", "identitySource": "legislators", "memberId": "X000001"},
+        row | {"docId": "2", "identitySource": "non_member", "memberId": None},
+        row | {"docId": "3", "identitySource": "override", "memberId": "X000002"},
+        row | {"chamber": "senate", "docId": "4", "identitySource": "legislators", "memberId": "X000003"}])
+    assert dataset_identity(tmp_path) == {"filings": 3, "without_member_id": ["2"],
+                                          "by_identity_source": {"legislators": 1, "non_member": 1, "override": 1}}
 
 
 def test_latest_hf_root_needs_a_cached_snapshot(tmp_path, monkeypatch):
@@ -136,3 +167,4 @@ def test_main_writes_the_report(tmp_path, monkeypatch):
     assert asked == [(clerk_index.INDEX_URL.format(year=2025), "2025FD.zip", 7 * 86_400)]
     assert rep["clerk_ptrs"] == 4 and rep["in_dataset"] == 4 and rep["missing"] == []
     assert rep["dataset_snapshot"] == "b8cf257b" and rep["years"] == [2025]
+    assert rep["index_years"] == {"2025": {"rows": 5, "ptrs": 4}} and rep["dataset_house"]["filings"] == 4
