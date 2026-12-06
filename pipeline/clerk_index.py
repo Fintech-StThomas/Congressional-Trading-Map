@@ -2,8 +2,9 @@
 
 Report only. Nothing here is published: it writes pipeline/build/clerk_index.json and prints a summary, so a person
 can see whether every House periodic transaction report (PTR) the Clerk lists is in the dataset the site is built from.
-The Clerk publishes one ZIP a year (`<year>FD.zip`) holding an XML index of every disclosure filed that year; PTRs
-carry FilingType "P". Filings are joined by the Clerk's DocID only, an exact key the dataset also stores (`docId`).
+The Clerk publishes one ZIP a year (`<year>FD.zip`) holding an XML index of the disclosures it lists under that year
+(a few rows carry a filing date in another year, e.g. January filings in the previous year's index); PTRs carry
+FilingType "P". Filings are joined by the Clerk's DocID only, an exact key the dataset also stores (`docId`).
 Names and districts in the index are never used to attribute a filing to a member (docs/house-clerk-direct.md).
 """
 from __future__ import annotations
@@ -46,40 +47,46 @@ def read_zip(path: Path) -> bytes:
         return z.read(names[0])
 
 
-def reconcile(clerk: Iterable[dict[str, Any]], dataset: dict[str, str], as_of: date,
-              grace_days: int = GRACE_DAYS) -> dict[str, Any]:
-    """Compare the Clerk's PTRs with the dataset's House filings (doc_id -> extraction status).
+def reconcile(clerk: Iterable[dict[str, Any]], dataset: dict[str, tuple[str, int | None]], as_of: date,
+              years: set[int], grace_days: int = GRACE_DAYS) -> dict[str, Any]:
+    """Compare the Clerk's PTRs with the dataset's House filings (doc_id -> (extraction status, filing year)).
 
-    missing: listed by the Clerk more than grace_days ago (or with no filing date), absent from the dataset. pending:
-    absent but filed within grace_days. failed: present, but the dataset could not extract it. not_in_index: dataset House filings whose DocID
-    is in none of the indexes read (amendments or filings the Clerk has since removed; a lead to check, not an error).
+    clerk holds every row of the indexes read (all filing types); dataset holds every House filing of the snapshot.
+    missing: a Clerk PTR listed more than grace_days ago (or with no filing date) that is absent from the dataset.
+    pending: absent but filed within grace_days. failed: present, but the dataset could not extract it.
+    not_in_index: dataset House filings with a filing year in `years` whose DocID is in no row, of any type, of the
+    indexes read (a lead to check, not an error: the Clerk's early indexes are thin, see docs/house-clerk-direct.md;
+    a filing listed only in the index of a year not read also lands here).
     """
-    ptrs = {r["doc_id"]: r for r in clerk if r["type"] == PTR}
+    rows = list(clerk)
+    listed = {r["doc_id"] for r in rows}
+    ptrs = {r["doc_id"]: r for r in rows if r["type"] == PTR}
     cutoff = as_of - timedelta(days=grace_days)
     absent = [ptrs[d] for d in sorted(ptrs) if d not in dataset]
     missing = [r for r in absent if r["filed"] is None or r["filed"] <= cutoff]
-    status = Counter(dataset[d] for d in ptrs if d in dataset)
+    status = Counter(dataset[d][0] for d in ptrs if d in dataset)
+    only = sorted(d for d, (_, y) in dataset.items() if y in years and d not in listed)
+    by_year = lambda ys: dict(sorted(Counter(ys).items(), key=lambda kv: str(kv[0])))  # noqa: E731
     row = lambda r: {"doc_id": r["doc_id"], "filed": r["filed"] and r["filed"].isoformat(),  # noqa: E731
                      "state_district": r["state_district"]}
     return {
-        "as_of": as_of.isoformat(), "grace_days": grace_days, "clerk_ptrs": len(ptrs),
+        "as_of": as_of.isoformat(), "grace_days": grace_days, "clerk_rows": len(rows), "clerk_ptrs": len(ptrs),
         "in_dataset": sum(status.values()), "dataset_status": dict(sorted(status.items())),
         "missing": [row(r) for r in missing], "pending": [row(r) for r in absent if r["filed"] and r["filed"] > cutoff],
         "undated_ptrs": sum(r["filed"] is None for r in ptrs.values()),
-        "failed": sorted(d for d in ptrs if dataset.get(d) == "failed"),
-        "not_in_index": sorted(d for d in dataset if d not in ptrs),
-        "missing_by_year": dict(sorted(Counter(r["filed"].year if r["filed"] else "undated" for r in missing).items(),
-                                       key=str)),
+        "failed": sorted(d for d in ptrs if dataset.get(d, ("",))[0] == "failed"),
+        "missing_by_year": by_year(r["filed"].year if r["filed"] else "undated" for r in missing),
+        "not_in_index": only, "not_in_index_by_year": by_year(dataset[d][1] for d in only),
     }
 
 
-def dataset_filings(hf_root: Path, years: set[int]) -> dict[str, str]:
-    """House filings of the dataset snapshot under hf_root: docId -> extractionStatus, for the years asked."""
+def dataset_filings(hf_root: Path) -> dict[str, tuple[str, int | None]]:
+    """Every House filing of the dataset snapshot under hf_root: docId -> (extractionStatus, filing year)."""
     import duckdb
-    glob = str(hf_root / "data" / "political_filings" / "*.parquet")
+    glob = (hf_root / "data" / "political_filings" / "*.parquet").as_posix().replace("'", "''")
     rows = duckdb.connect().execute(f"""select docId, extractionStatus, year(filingDate) from read_parquet('{glob}')
                                         where chamber = 'house'""").fetchall()
-    return {str(d): s for d, s, y in rows if y in years}
+    return {str(d): (s, y) for d, s, y in rows}
 
 
 def latest_hf_root() -> Path:
@@ -106,13 +113,13 @@ def main(argv: list[str] | None = None) -> int:
         clerk += parse_index(read_zip(CACHE / "clerk" / f"{y}FD.zip"))
         sources.append({k: meta[k] for k in ("url", "retrieved", "sha256")})
     hf_root = a.hf_root or latest_hf_root()
-    rep = reconcile(clerk, dataset_filings(hf_root, set(a.years)), today)
+    rep = reconcile(clerk, dataset_filings(hf_root), today, set(a.years))
     rep |= {"years": a.years, "dataset_snapshot": hf_root.name, "sources": sources}
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(dumps(rep))
     print(f"Clerk PTRs {rep['clerk_ptrs']}, in dataset {rep['in_dataset']} {rep['dataset_status']}, "
           f"missing {len(rep['missing'])} {rep['missing_by_year']}, pending {len(rep['pending'])}, "
-          f"dataset-only {len(rep['not_in_index'])} -> {REPORT}")
+          f"dataset-only {len(rep['not_in_index'])} {rep['not_in_index_by_year']} -> {REPORT}")
     return 0
 
 
