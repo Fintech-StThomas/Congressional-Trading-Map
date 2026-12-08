@@ -14,6 +14,7 @@ import { FooterAsOf } from "@/components/shared/FooterAsOf";
 import { StaleBanner } from "@/components/shared/StaleBanner";
 import { NewerDataNote } from "@/components/shared/NewerDataNote";
 import { SiteHeader } from "@/components/shared/SiteHeader";
+import { TeamBand } from "@/components/shared/TeamBand";
 import { Notice } from "@/components/shared/Notice";
 import { Analytics } from "@vercel/analytics/next";
 import "@/styles/tokens.css";
@@ -22,6 +23,7 @@ import "@/styles/board.css";
 import "@/styles/board-ux.css";
 import "@/styles/pages.css";
 import "@/styles/notices.css";
+import "@/styles/team.css";
 
 const sans = Public_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap", weight: ["400", "500", "600", "700"] });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap", weight: ["400", "500", "600"] });
@@ -56,6 +58,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="skip" href="#main">
           Skip to content
         </a>
+        <TeamBand />
         <header className="site-header">
           <SiteHeader
             brand={
