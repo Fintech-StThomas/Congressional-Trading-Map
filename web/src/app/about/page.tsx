@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ABOUT, SITE } from "@/lib/copy";
+import { TEAM_UI } from "@/lib/copy-ui";
 import { CorrectionLink } from "@/components/shared/CorrectionLink";
 
 export const metadata: Metadata = {
@@ -20,9 +21,21 @@ export default function AboutPage() {
         <h2 id="team-h">Who builds it</h2>
         <p>{ABOUT.origin}</p>
         <ul>
-          {ABOUT.team.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
+          {ABOUT.team.map((name) => {
+            const url = TEAM_UI.linkedin[name];
+            return (
+              <li key={name}>
+                {url ? (
+                  <a href={url} target="_blank" rel="noopener noreferrer" title={TEAM_UI.linkTitle(name)}>
+                    {name}
+                  </a>
+                ) : (
+                  name
+                )}
+                {url ? <span className="sub"> · {TEAM_UI.linkedinLabel}</span> : null}
+              </li>
+            );
+          })}
         </ul>
       </section>
 

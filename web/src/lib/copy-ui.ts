@@ -74,11 +74,13 @@ export const BOARD_UI = {
 } as const;
 
 /** The credit line above the site header: the team's names (ABOUT.team, in that order), each linked to their LinkedIn
- *  profile (the same profiles as the team's Lighthouse project), and the university. */
+ *  profile (the same profiles as the team's Lighthouse project), and the university. The links also appear on /about. */
 export const TEAM_UI = {
   lead: "Built by",
   aria: "Who builds Paper Trail",
   university: "University of St. Thomas",
+  /** Beside each linked name on /about. */
+  linkedinLabel: "LinkedIn",
   linkTitle: (name: string) => `${name} on LinkedIn (opens in a new tab)`,
   linkedin: {
     "Yuepheng Yang": "https://www.linkedin.com/in/yuephengyang/",
