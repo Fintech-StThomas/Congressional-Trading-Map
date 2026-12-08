@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ABOUT, SITE } from "@/lib/copy";
 import { CorrectionLink } from "@/components/shared/CorrectionLink";
+import { SUPPORT } from "@/lib/copy-support";
+import { SUPPORT_URL } from "@/lib/domain/support";
 
 export const metadata: Metadata = {
   title: "About",
@@ -28,7 +30,7 @@ export default function AboutPage() {
 
       <section className="section" aria-labelledby="funding-h">
         <h2 id="funding-h">Funding and independence</h2>
-        <p>{ABOUT.funding}</p>
+        <p>{SUPPORT_URL ? SUPPORT.fundingOpen : ABOUT.funding}</p>
         <p>{ABOUT.independence}</p>
       </section>
 
@@ -58,6 +60,11 @@ export default function AboutPage() {
           <CorrectionLink />
         </p>
       </section>
+      {SUPPORT_URL && (
+        <p className="about-foot">
+          <Link href="/about/costs">{SUPPORT.footLink}</Link>
+        </p>
+      )}
     </div>
   );
 }

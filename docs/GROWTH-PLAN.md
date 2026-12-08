@@ -64,7 +64,11 @@ those; it lists them so the owner can decide.
 3. Finish the open human reviews listed in STATUS (trade sample and the McCaul recheck, 205 company overrides, the
    committee table that `docs/review-flags.md` says is drafted for team review). Open sign-offs are stated limits today
    (`docs/pitch/limits.md`); a public launch makes them more visible.
-4. Before launch (**owner**): a media-law review. Who could give one, and at what cost, was not looked into.
+4. Before launch (**owner**). Options found 2026-12-08 by web search, eligibility not confirmed for a data site: the
+   Reporters Committee for Freedom of the Press (free pre-publication review for freelancers and nonprofit newsrooms,
+   a legal hotline, and ProJourn, which matches journalists with pro bono law firms); the Student Press Law Center (for
+   student journalists, no formal opinion); First Amendment clinics at law schools; media-law faculty at the
+   university. Cost and fit were not confirmed with any of them.
 
 ### D. Coverage (in `SOURCE-EXPANSION.md` order, each behind its gate)
 
@@ -84,6 +88,11 @@ those; it lists them so the owner can decide.
 
 ## 3. Order
 
+**Owner decisions, 2026-12-08.** A1: keep the current domain and name. B2: one very small running-costs page,
+`/about/costs`, reached only from a small line at the foot of `/about`; not in navigation, not indexed, and present
+only when `PT_SUPPORT_URL` holds an https link (built; no link set). C1: report only; a gap never blocks a publish.
+Still open: C1 in the daily job, C4.
+
 1. Done in this change: the C1 report and findings, this plan, the STATUS entry.
 2. Owner decisions, which can be taken together: name and domain (A1), whether readers are ever asked for money (B2),
    showing the Clerk check (C1), media-law review (C4), a survey of officials beyond Congress (D4).
@@ -93,8 +102,11 @@ those; it lists them so the owner can decide.
 
 ## 4. Not checked
 
-- Any hosting, sponsorship or grant programme; Vercel's or Cloudflare's current terms and prices; who gives media-law
-  help. None was fetched.
+- Any hosting, sponsorship or grant programme; Cloudflare's current terms and prices. Media-law help: only the web
+  search listed in C4. Vercel (read 2026-12-08): its terms say a Hobby plan is for "personal or non-commercial use"
+  and define neither term; nothing read says whether a contribution link makes a site commercial.
+- The site footer reads "No commercial use or solicitation (5 U.S.C. 13107(c))"; whether a contribution page sits
+  well beside that line is for counsel.
 - Whether 5 U.S.C. 13107(c) or 52 U.S.C. 30111(a)(4) limit donations, sponsorships or grants for a site built on this
   data: a question for counsel, not answered here.
 - Other projects using the name "Paper Trail", and whether any proposed name or domain is free.
