@@ -236,7 +236,7 @@ Create a project with **Root Directory `web`**, framework Next.js, default build
 | Name | Value | Environments |
 |---|---|---|
 | `DATA_BASE_URL` | `https://pub-b6acb08f97e345d68ebc4629e915f8ab.r2.dev/data` (the public base URL of the data tree; no trailing slash needed; the bucket must serve `meta.json`, `members.json`, … directly under it and return 404 for missing files) | Production and Preview |
-| `PT_SUPPORT_URL` | optional, unset today: an https contribution link. When set (and redeployed), `/about` gains a small "Running costs" line leading to `/about/costs` (`lib/domain/support.ts`, wording in `lib/copy-support.ts`); unset or not https, neither exists | Production |
+| `PT_SUPPORT_URL` | optional, not set as of 2026-12-08: an https contribution link. When set (and redeployed), `/about` gains a small "Running costs" line leading to `/about/costs` (`lib/domain/support.ts`, wording in `lib/copy-support.ts`); unset or not https, neither exists | Production |
 
 It is read at build time: the rewrites, the data year, which routes prebuild and the URL the server functions fetch from are all fixed by the build (`next.config.ts` inlines it for the server code), so changing it needs a redeploy, and Preview builds need it as much as Production. Nothing else is needed: no CORS rules (the browser only talks to the site), no secrets (the bucket is public). In remote mode nothing reads `public/data` (it is not in the repository anyway), so the build only prerenders the handful of routes listed above.
 

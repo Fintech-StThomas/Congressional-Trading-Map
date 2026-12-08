@@ -81,7 +81,7 @@ web/ (Next.js on Vercel) reads the bucket: pages are built on first visit and re
 
 ## Decisions already made (do not reopen without the owner)
 
-- **Free, no ads, no donation prompts on data pages.** Disclosure data may not be used commercially (other than by news media) or for solicitation: 5 U.S.C. 13107(c). Owner decision 2026-12-08: one very small running-costs page, `/about/costs`, reached only from a small line at the foot of `/about`, not in navigation and not indexed; it exists only when `PT_SUPPORT_URL` is set in Vercel (no account or link is set yet).
+- **Free, no ads, no donation prompts on data pages.** Disclosure data may not be used commercially (other than by news media) or for solicitation: 5 U.S.C. 13107(c). Owner decision 2026-12-08: one very small running-costs page, `/about/costs`, reached only from a small line at the foot of `/about`, not in navigation and not indexed; it exists only when `PT_SUPPORT_URL` is set in Vercel (no account or link is set yet). CI builds without the setting, so it tests only the switched-off state (no line, `/about/costs` answers 404); the switched-on page was checked by hand on 2026-12-08 against a local build with a placeholder link.
 - **Privacy:** adults named in public filings are published as filed. Minors are redacted where the filing indicates one. Street addresses and personal residences are never published.
 - **Wording:** never "corrupt", "insider trading" or any claim of wrongdoing. Trades belong to the household unless the filing says the member owns the asset; joint counts as the member's own.
 - **Amounts** are the disclosed ranges. No midpoints are stored.

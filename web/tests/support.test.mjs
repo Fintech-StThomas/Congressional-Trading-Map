@@ -19,3 +19,8 @@ test("the wording promises that money changes nothing and never claims there are
   assert.match(SUPPORT.fundingOpen, /nothing on its data pages asks for money/);
   assert.doesNotMatch(SUPPORT.fundingOpen, /no donations/);
 });
+
+test("the reader-facing wording states no hosting plan, price or date that could go stale", () => {
+  const text = [SUPPORT.description, SUPPORT.fundingOpen, SUPPORT.intro, ...SUPPORT.rules].join(" ");
+  assert.doesNotMatch(text, /free plan|today|currently|this year|\$|\d/i);
+});

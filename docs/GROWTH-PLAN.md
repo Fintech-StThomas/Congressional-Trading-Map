@@ -28,7 +28,7 @@ those; it lists them so the owner can decide.
 | Officials beyond Congress (federal judges, executive branch) | **Deferred, owner** | `PRODUCT-PLAN.md` puts executive, judicial and state populations outside the first release. Sources, identifiers and terms for them were not examined; a survey like `SOURCE-EXPANSION.md` comes first |
 | Paying for hosting | **Measure first** | Vercel has been on the free plan since 2026-11-23 (STATUS). STATUS carries two estimates for the R2 release archive (about 12 MB a day from one measured day with each distinct file stored once; about 86 GB a year unthinned in its next-actions list). No bill was looked at |
 | In-kind hosting programmes, grants, sponsorship | **Owner, unchecked** | No programme's terms or eligibility were read |
-| New name or custom domain | **Owner** | The name clash is the owner's account; no other project was examined. A custom domain for R2 is already listed in STATUS (r2.dev answered 429 on 2026-11-16) |
+| New name or custom domain | **Domain: owner decided 2026-12-08, kept. Name: owner, open** | The owner keeps the site's current domain (section 3); the name was not decided. The name clash is the owner's account; no other project was examined. A custom domain for R2 is a separate item already listed in STATUS (r2.dev answered 429 on 2026-11-16); the owner's answer did not mention it |
 | Homepage that states the project's standards | **Kept** | The standards are settled decisions and published method (section 2, C2); each claim must be checked against the build before it is shown |
 | Saved boards, embeds, feeds, share images, exports | **Already built** | `PRODUCT-PLAN.md` R3.2 and R4.1 (STATUS) |
 
@@ -36,10 +36,11 @@ those; it lists them so the owner can decide.
 
 ### A. Identity (owner)
 
-1. Choose: keep "Paper Trail" with a domain of its own, or rename. Names floated in the brainstorm, none checked for
-   availability or prior use: Red Thread, As Filed, Matter of Record. Checking domain, GitHub, trademark and social
-   handles comes before choosing.
-2. Buying a domain spends money; pointing Vercel and R2 at it changes deployment settings.
+1. Domain: decided 2026-12-08. The owner keeps the site's current domain, so no domain is bought and no deployment
+   setting changes for the site's address.
+2. Name: still open. Keep "Paper Trail", or rename. Names floated in the brainstorm, none checked for availability or
+   prior use: Red Thread, As Filed, Matter of Record. Checking GitHub, trademark and social handles comes before
+   choosing. Whether a new name would call for a new domain after all is part of that choice and was not looked at.
 3. A rename touches `README.md`, site metadata, the pitch material and the repository name; do it in one pull request.
 
 ### B. Funding (owner, every item)
@@ -49,7 +50,9 @@ those; it lists them so the owner can decide.
 2. If there is a bill worth covering, the options from the brainstorm are in-kind hosting programmes, a sponsorship
    account for the repository, grants, and a `/support` page that states costs, who pays, and that money never buys
    coverage or changes data. Each one is an application, an account or a published page, and each needs its terms read
-   and the 13107(c) question answered first.
+   and the 13107(c) question answered first. Owner decision 2026-12-08: the page is `/about/costs` (section 3). It is
+   built and switched off; switching it on means choosing a payment service and setting `PT_SUPPORT_URL`, both the
+   owner's, and the terms and 13107(c) questions in section 4 are still open.
 
 ### C. Credibility: what the project can show for itself (no owner gate unless noted)
 
@@ -78,7 +81,7 @@ those; it lists them so the owner can decide.
 4. Officials beyond Congress: a feasibility survey first (**owner** decides whether to start one). It would need a new
    entity kind in the data contract and exact identifiers or a reviewed crosswalk, as for every existing source.
 
-### E. Distribution (after A)
+### E. Distribution (after the name, A2)
 
 1. Not built yet, site code: a sitemap, structured-data markup, a "how to cite" page. A merge to `main` deploys, so
    the owner merges.
@@ -88,13 +91,13 @@ those; it lists them so the owner can decide.
 
 ## 3. Order
 
-**Owner decisions, 2026-12-08.** A1: keep the current domain (the name was not decided). B2: one very small running-costs page,
-`/about/costs`, reached only from a small line at the foot of `/about`; not in navigation, not indexed, and present
-only when `PT_SUPPORT_URL` holds an https link (built; no link set). C1: report only; a gap never blocks a publish.
-Still open: the name (A1), C1 in the daily job and where its result is shown, C4, D4.
+**Owner decisions, 2026-12-08.** A1: keep the current domain (the name, A2, was not decided). B2: one very small
+running-costs page, `/about/costs`, reached only from a small line at the foot of `/about`; not in navigation, not
+indexed, and present only when `PT_SUPPORT_URL` holds an https link (built; no link set). C1: report only; a gap never
+blocks a publish. Still open: the name (A2), C1 in the daily job and where its result is shown, C4, D4.
 
 1. Done in this change: the C1 report and findings, this plan, the STATUS entry.
-2. Owner decisions still open (the 2026-12-08 decisions are above): the name (A1), C1 in the daily job and where its
+2. Owner decisions still open (the 2026-12-08 decisions are above): the name (A2), C1 in the daily job and where its
    result is shown, media-law review (C4), a survey of officials beyond Congress (D4).
 3. Without waiting for those: the `meta.json` line for C1, the human reviews (C3), drafting homepage claims (C2).
 4. Then, as the owner approves each: C1 in the daily job, homepage, distribution (E), sources (D) one at
