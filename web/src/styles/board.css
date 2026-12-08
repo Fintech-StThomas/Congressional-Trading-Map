@@ -181,7 +181,7 @@ button.crumb:hover {
 /* the corkboard itself */
 .canvas {
   position: relative;
-  height: clamp(540px, calc(100svh - 236px), 860px);
+  height: clamp(540px, calc(100svh - 236px - var(--team-h, 0px)), 860px);
   border-radius: 4px;
   overflow: hidden;
   background-color: var(--felt);
