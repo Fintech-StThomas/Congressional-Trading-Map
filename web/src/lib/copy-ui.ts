@@ -72,3 +72,10 @@ export const BOARD_UI = {
   closeEvidence: "Close evidence",
   closeEvidenceHint: "Close evidence (Escape)",
 } as const;
+
+/** The credit line above the site header: the team's names (ABOUT.team, in that order), linked to /about. */
+export const TEAM_UI = {
+  lead: "Built by",
+  aria: "Who builds Paper Trail",
+  linkTitle: "About the team",
+} as const;

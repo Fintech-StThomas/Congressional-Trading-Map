@@ -1,0 +1,55 @@
+/* The credit line above the site header (components/shared/TeamBand.tsx). Its height is --team-h (tokens.css), which
+   the board subtracts so the corkboard still fits the screen. Hidden in print: the case file carries its own byline. */
+.team-band {
+  height: var(--team-h);
+  border-bottom: 1px solid var(--rule-soft);
+  background: oklch(0.12 0.007 55);
+  font-size: 12.5px;
+  line-height: 1;
+}
+.team-band__inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  max-width: 1720px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-band__lead {
+  color: var(--text-3);
+}
+.team-band__names {
+  color: var(--text-2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.team-band__names:hover,
+.team-band__names:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Phones: the names wrap onto a second line rather than being cut off. */
+@media (max-width: 720px) {
+  .team-band {
+    height: auto;
+    min-height: var(--team-h);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .team-band__inner {
+    display: block;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    white-space: normal;
+  }
+}
+@media print {
+  .team-band {
+    display: none;
+  }
+}
