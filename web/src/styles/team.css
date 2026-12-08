@@ -8,9 +8,9 @@
   line-height: 1;
 }
 .team-band__inner {
-  display: flex;
-  align-items: center;
   height: 100%;
+  line-height: calc(var(--team-h) - 1px); /* centres one line in the band, less its border */
+  color: var(--text-3);
   max-width: 1720px;
   margin: 0 auto;
   padding: 0 var(--gutter);
@@ -18,17 +18,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.team-band__lead {
-  color: var(--text-3);
+.team-band__sep {
+  white-space: pre;
 }
-.team-band__names {
+.team-band__name,
+.team-band__school {
+  white-space: nowrap; /* a name never breaks across lines */
+}
+.team-band__name {
   color: var(--text-2);
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.team-band__names:hover,
-.team-band__names:focus-visible {
+a.team-band__name:hover,
+a.team-band__name:focus-visible {
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -42,7 +44,7 @@
     line-height: 1.35;
   }
   .team-band__inner {
-    display: block;
+    line-height: inherit;
     padding-top: 6px;
     padding-bottom: 6px;
     white-space: normal;
