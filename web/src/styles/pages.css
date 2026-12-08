@@ -1234,7 +1234,7 @@
   padding: 0 6px;
 }
 
-/* ---------- data release permalinks (/r/<release>/...) ---------- */
 /* /about: the one small line that leads to /about/costs (owner decision 2026-12-08: very small, easy to miss) */
 .about-foot { margin-top: 64px; font-size: 11px; color: var(--ink-3); }
 .about-foot a { color: inherit; }
+/* ---------- data release permalinks (/r/<release>/...) ---------- */

@@ -37,6 +37,7 @@ web/
     │   ├── types.ts      the contract's types, copied verbatim from the data dictionary
     │   ├── format.ts     every money figure, range, date, count and seat label
     │   ├── copy.ts       fixed wording: site name, tagline, disclaimer, notices, "what this does not show", Case wording
+    │   ├── copy-support.ts  wording for the running-costs page (/about/costs) and its line on /about
     │   ├── copy-ui.ts    wording for the interface chrome: header menus, member action row, section index, "Show all", assumptions chip (import from here)
     │   ├── copy-discovery.ts  wording for /new (`NEW`), organisation feeds (`ORG_FEED`) and watchlists (`WATCH`); import from here, not copy.ts
     │   ├── copy-amend.ts, copy-precision.ts, copy-member-totals.ts, copy-finance-receipts.ts, copy-finance-totals.ts, copy-permalink.ts  wording for amended trades and /method exclusions, exact owners and totals, member money totals, campaign receipts, PAC committee totals, and org/delays permalinks; import from the file, not copy.ts

@@ -8,7 +8,7 @@ export const SUPPORT = {
   fundingOpen:
     "Paper Trail is not funded by any organisation. It is free to use, carries no advertising, and nothing on its data pages asks for money.",
   intro:
-    "The site runs on free hosting plans today. As the data archive grows, keeping every release online may need paid hosting and storage. If you want to help with those costs, you can contribute below.",
+    "The site is hosted on a free plan today. As the data archive grows, keeping every release online may need paid hosting and storage. If you want to help with those costs, you can contribute below.",
   rules: [
     "A contribution never changes what the site shows: no record is added, removed, reworded or delayed because of money.",
     "Contributors get nothing in return: no access, no early data, no say over coverage.",
