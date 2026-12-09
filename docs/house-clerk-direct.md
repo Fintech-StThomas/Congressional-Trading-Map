@@ -78,6 +78,50 @@ to be fresher and more complete than the dataset. On this snapshot the dataset l
 to the same filing date, so a rebuild would add a second extraction to maintain and, on this measurement, no filings.
 The Clerk's index is more useful as an **independent check** that the dataset still lists every filing the Clerk does.
 
+## Report line for `meta.json` (contract only; nothing writes it yet)
+
+Defined 2026-12-08 (America/Chicago) so the check can later be run in the daily job without inventing its output then. No job writes
+this line today; wiring the check into the daily job and showing its result to readers are owner decisions (next
+steps 1 and 2 below). The key in `meta.json.reports` is `clerk_index` (`docs/data-dictionary.md`, type `Meta`).
+
+```ts
+// meta.json.reports.clerk_index: a summary of pipeline/build/clerk_index.json from the same build. Absent when the
+// check did not run; a reader treats absence as "not checked", never as "nothing missing".
+type ClerkIndexLine = {
+  as_of: string;                   // YYYY-MM-DD, report field as_of (a generation time under Meta's rule)
+  grace_days: number;              // grace_days
+  years: number[];                 // index years read: years
+  dataset_snapshot: string;        // dataset revision directory name: dataset_snapshot
+  clerk_ptrs: number;              // clerk_ptrs
+  in_dataset: number;              // in_dataset
+  dataset_status: { [status: string]: number };      // dataset_status
+  failed: string[];                // DocIDs: failed
+  missing_count: number;           // length of missing
+  missing_doc_ids: string[];       // DocIDs of missing, sorted, at most 100 (missing_count gives the total)
+  missing_by_year: { [year: string]: number };       // missing_by_year ("undated" for a PTR with no filing date)
+  pending_count: number;           // length of pending
+  undated_ptrs: number;            // undated_ptrs
+  not_in_index_count: number;      // length of not_in_index
+  not_in_index_by_year: { [year: string]: number };  // not_in_index_by_year
+  latest_filed: { clerk_ptrs: string | null; dataset_house: string | null };   // latest_filed
+  sources: { url: string; retrieved: string; sha256: string }[];               // sources, one per index ZIP
+};
+```
+
+Rules for the line:
+
+- **Report only** (owner decision 2026-12-08): no count in it fails the validator, blocks a publish or changes any
+  other file. A failed or skipped check leaves the key out; it never stops the build.
+- **Same meaning as the report.** Each field is the report field named beside it, or that field's length, with one
+  exception: `missing_doc_ids` is the `doc_id` of each row of `missing`, in the report's order (DocIDs sorted as text),
+  cut to the first 100. No field is computed any other way.
+- **Nothing that names a person or a seat.** Besides counts, index years and the grace period, the line carries the
+  dataset's extraction-status names, DocIDs, dates, the dataset snapshot's name and the index ZIPs' addresses and
+  hashes. It never carries a name, a state-district or a member id taken from the index (see the next section). Each
+  `missing` row's `state_district`, the full `not_in_index` list and the report's top-level `dataset_house` block
+  (identity counts and the DocIDs with no member id) stay in the report file, which is not published.
+  `latest_filed.dataset_house`, a single date, is in the line.
+
 ## Attribution: do not use names or districts
 
 The index has no bioguide id. A tempting rule is "the member who held StateDst on FilingDate". Two cases in the 2025
@@ -104,7 +148,7 @@ with no `memberId` stays unattributed.
 1. Owner decision: show the check's result to readers (for example on `/status`), with which wording, and whether a
    future gap should only be reported or should block a publish. Recommendation: report only, because the trades
    dataset is outside the team's control.
-2. Owner: wire the check into the daily job after `trades` as a report (a change to a scheduled job; the line it adds
-   to `meta.json` must be defined in `docs/data-dictionary.md` first).
+2. Owner: wire the check into the daily job after `trades` as a report (a change to a scheduled job). The line it adds
+   to `meta.json` is defined above and named in `docs/data-dictionary.md`.
 3. Optional, later: compare a sample of text-layer PTR PDFs row by row with the dataset's extracted rows
    (`docs/validation/` holds human spot-checks; this would be an automated companion, not a replacement).

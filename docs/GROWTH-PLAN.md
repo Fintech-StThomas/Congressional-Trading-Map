@@ -58,8 +58,9 @@ those; it lists them so the owner can decide.
 ### C. Credibility: what the project can show for itself (no owner gate unless noted)
 
 1. **Clerk index check** (started, report only): `python -m pipeline.clerk_index` compares the trades dataset with the
-   House Clerk's yearly filing index by DocID. Next: define a `meta.json` report line in the data dictionary; then
-   (**owner**) run it in the daily job, a scheduled-job change, and decide whether and how `/status` shows it.
+   House Clerk's yearly filing index by DocID. Its `meta.json` report line is defined (contract only,
+   `docs/house-clerk-direct.md`); next, (**owner**) run it in the daily job, a scheduled-job change, and decide
+   whether and how `/status` shows it.
 2. **Homepage claims**, each linked to its proof and each verified against the current build before it ships.
    Candidates: a tie is drawn only when a filed record names both ends or a published rule is met (settled decision);
    where a flag rule has a chance baseline, the baseline is shown beside the count (`docs/review-flags.md`); pages
@@ -100,7 +101,8 @@ blocks a publish. Still open: the name (A2), C1 in the daily job and where its r
 1. Done in this change: the C1 report and findings, this plan, the STATUS entry.
 2. Owner decisions still open (the 2026-12-08 decisions are above): the name (A2), C1 in the daily job and where its
    result is shown, media-law review (C4), a survey of officials beyond Congress (D4).
-3. Without waiting for those: the `meta.json` line for C1, the human reviews (C3), drafting homepage claims (C2).
+3. Without waiting for those: the `meta.json` line for C1 (defined, not written by any job), the human reviews (C3),
+   drafting homepage claims (C2).
 4. Then, as the owner approves each: C1 in the daily job, homepage, distribution (E), sources (D) one at
    a time.
 
