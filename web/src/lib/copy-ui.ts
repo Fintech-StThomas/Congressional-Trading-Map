@@ -72,3 +72,20 @@ export const BOARD_UI = {
   closeEvidence: "Close evidence",
   closeEvidenceHint: "Close evidence (Escape)",
 } as const;
+
+/** The credit line above the site header: the team's names (ABOUT.team, in that order), each linked to their LinkedIn
+ *  profile (the same profiles as the team's Lighthouse project), and the university. The links also appear on /about. */
+export const TEAM_UI = {
+  lead: "Built by",
+  aria: "Who builds Paper Trail",
+  university: "University of St. Thomas",
+  /** Beside each linked name on /about. */
+  linkedinLabel: "LinkedIn",
+  linkTitle: (name: string) => `${name} on LinkedIn (opens in a new tab)`,
+  linkedin: {
+    "Yuepheng Yang": "https://www.linkedin.com/in/yuephengyang/",
+    "Cole Pawlenty": "https://www.linkedin.com/in/cole-pawlenty-9a6745385/",
+    "Jacob Moreno": "https://www.linkedin.com/in/jacob-moreno11/",
+    "Nikhil Jangir": "https://www.linkedin.com/in/nikhil-jangir/",
+  } as Readonly<Record<string, string>>,
+} as const;
