@@ -21,6 +21,9 @@ It exists so a person can check the data against the source documents.
 - 7 House filings with a text layer were checked by machine: asset, ticker, date and amount range all matched.
   Owner and action still need a human look.
 - 15 House filings are scanned images and 3 are Senate records. These need checking by eye.
+- [`scan-evidence-2026-12.md`](scan-evidence-2026-12.md) says where to look in six of the scanned filings (the
+  McCaul Pioneer claim and the five scanned rows still marked "needs checking by eye", which have a teammate's
+  "Checked by" entry but no `yes`, `no` or `partly`): an AI reading, not a sign-off.
 
 A mismatch is worth more than a match: record it, then trace it to the pipeline step that caused it.
 

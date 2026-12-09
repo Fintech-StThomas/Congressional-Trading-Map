@@ -98,7 +98,7 @@ web/ (Next.js on Vercel) reads the bucket: pages are built on first visit and re
 - About 21% of PAC dollars attach to a named public company; delisted tickers do not resolve.
 - Index funds appear on boards as if they were companies unless the "exclude funds" switch is on.
 - Old data (including unredacted names of minors) remains in the repository's git history until the history is rewritten.
-- Team spot-checks in `docs/validation/trade-sample.csv` are incomplete; one claimed mismatch (McCaul, Pioneer Natural Resources amount) is unresolved.
+- Team spot-checks in `docs/validation/trade-sample.csv` are incomplete; one claimed mismatch (McCaul, Pioneer Natural Resources amount) is unresolved. `docs/validation/scan-evidence-2026-12.md` (2026-12-08) gives page, line and amount column for that row and the five scanned rows still marked "needs checking by eye" (those five carry a teammate's "Checked by" entry in the result column but no yes/no/partly result), read from the page images by an AI assistant: on that reading all six agree with the dataset, and none of the filing's four Pioneer lines is marked $1,000,001 to $5,000,000 (the sampled one is $15,001 to $50,000). This is not a sign-off: a teammate still has to confirm each of the six rows and record the result in the sample.
 - The 205 company matches in `pipeline/crosswalk/org_overrides.csv` await human sign-off.
 
 ## In progress
