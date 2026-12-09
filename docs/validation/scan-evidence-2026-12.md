@@ -38,7 +38,7 @@ itself should be short.
 | `house:9108260:493` (M001157, Affiliated Managers Group) | PDF page 16, printed "15 of 16", 7th line, dated 12-18-2015 | DC, Sale, 12-18-2015, column A | dependent child, sell, 2015-12-18, $1,001 to $15,000 | Yes. Position not counted; pages 2 to 11 not searched for a second AMG line of that date |
 | `house:9112582:136` (M001157, Extended Stay America) | PDF page 5, printed "4 of 7", DC section, line dated 02/27/2018 | DC, Purchase, 02/27/2018, column B | dependent child, buy, 2018-02-27, $15,001 to $50,000 | Yes. A second DC line (PDF page 6, 02/28/2018, column A) is a different trade |
 | `house:9114492:21` (M001157, Xenia Hotels & Resorts) | PDF page 2, printed "1 of 7", line dated 02/26/2019, the second of that page's three Xenia lines (the others are dated 02/05/2019 and 02/27/2019) | SP, Purchase, 02/26/2019, column A | spouse, buy, 2019-02-26, $1,001 to $15,000 | Yes. Position counted: row 21, not counting the partnership heading line at the top of the page |
-| `house:9116142:602` (K000389, Miami University Ohio bond) | PDF page 40, printed "40 of 41", DC line "MIAMI UNIV OHIO GEN RCPTS REV 5% 09/01/33 MS" | DC, Purchase, 05/21/26, column A | dependent child, buy, 2026-05-21, $1,001 to $15,000 | Yes. Position not counted; pages 2 to 29 not searched. The same bond also appears on PDF page 39 as an SP purchase, a different trade. Every line on PDF page 40, this one included, also has a mark in the column headed "Partial Transaction"; the row's `partial` is empty |
+| `house:9116142:602` (K000389, Miami University Ohio bond) | PDF page 40, printed "40 of 41", DC line "MIAMI UNIV OHIO GEN RCPTS REV 5% 09/01/33 MS" | DC, Purchase, 05/21/26, column A | dependent child, buy, 2026-05-21, $1,001 to $15,000 | Yes. Position not counted; pages 2 to 29 not searched. The same bond also appears on PDF page 39 as an SP purchase, a different trade. Every line on PDF page 40, this one included, also has a mark in the column headed "Partial Transaction"; the row's `partial` is empty, as the contract says for any purchase (`partial` is a partial sale, null for anything but a sale; `docs/data-dictionary.md`, `TradeFile`). Traced 2026-12-09, see below |
 
 ## The McCaul claim
 
@@ -63,3 +63,21 @@ the result.
 - The three Senate rows. They need the eFD site, which asks a visitor to accept its terms first; the project does not
   script that acceptance ([`docs/SOURCE-EXPANSION.md`](../SOURCE-EXPANSION.md), section 3.1, the "Terms" item: "Do not
   scrape or script the acceptance"), so they stay with a person.
+
+## The "Partial Transaction" marks on DocID 9116142 (traced 2026-12-09)
+
+This filer's form has its own "Partial Transaction" column, which applies to purchases as well as sales. The House
+form's own codes have a partial flag for sales only ("S (partial)"), and so does the site: `pipeline/trades.py` sets
+`partial` from the dataset's `partialSale` for a sale and null otherwise. The dataset (revision `eb084ea3…`,
+`political_trades`, 2026 file) was read against PDF pages 39 and 40, rows 587 to 608:
+
+- Sales: all four agree with the filing. Rows 606, 607 and 608 (page 40) are marked partial on the form and have
+  `partialSale` true; row 592 (page 39) is not marked and has `partialSale` false. Their amount columns and
+  capital-gains marks agree too.
+- Purchases: every one on both pages is marked partial on the form. The dataset has `partialSale` true for the five
+  on page 39 (rows 587 to 591) and false for the thirteen on page 40 (rows 593 to 605). The site never shows this flag
+  for a purchase, so nothing published depends on it.
+
+So the empty `partial` on the sampled row is the contract working, not a lost mark. Pages other than 39 and 40 were
+not read for this.
+
