@@ -168,3 +168,53 @@ def test_main_writes_the_report(tmp_path, monkeypatch):
     assert rep["clerk_ptrs"] == 4 and rep["in_dataset"] == 4 and rep["missing"] == []
     assert rep["dataset_snapshot"] == "b8cf257b" and rep["years"] == [2025]
     assert rep["index_years"] == {"2025": {"rows": 5, "ptrs": 4}} and rep["dataset_house"]["filings"] == 4
+
+
+def test_meta_line_follows_the_contract():
+    rows = parse_index(XML, 2025)
+    rep = reconcile(rows, {"20000001": ("failed", D25)}, as_of=date(2026, 1, 8), years=Y)
+    rep |= {"years": [2025], "dataset_snapshot": "rev", "dataset_house": {"filings": 1, "without_member_id": ["9"]},
+            "sources": [{"url": "u", "retrieved": "t", "sha256": "s"}]}
+    line = clerk_index.meta_line(rep)
+    assert set(line) == {"as_of", "grace_days", "years", "dataset_snapshot", "clerk_ptrs", "in_dataset",
+                         "dataset_status", "failed", "missing_count", "missing_doc_ids", "missing_by_year",
+                         "pending_count", "undated_ptrs", "not_in_index_count", "not_in_index_by_year",
+                         "latest_filed", "sources"}
+    assert line["failed"] == ["20000001"] and line["missing_count"] == 2 and line["pending_count"] == 1
+    assert line["missing_doc_ids"] == ["20000002", "8000001"]   # report order: DocIDs sorted as text
+    assert "AL04" not in json.dumps(line) and "NC06" not in json.dumps(line) and "without_member_id" not in line
+
+
+def test_meta_line_caps_the_docid_list():
+    rep = {k: None for k in ("as_of", "grace_days", "years", "dataset_snapshot", "clerk_ptrs", "in_dataset",
+                             "dataset_status", "failed", "missing_by_year", "undated_ptrs", "not_in_index_by_year",
+                             "latest_filed", "sources")}
+    rep |= {"missing": [{"doc_id": f"{i:08d}"} for i in range(150)], "pending": [], "not_in_index": ["1", "2"]}
+    line = clerk_index.meta_line(rep)
+    assert line["missing_count"] == 150 and line["missing_doc_ids"] == [f"{i:08d}" for i in range(100)]
+    assert line["not_in_index_count"] == 2
+
+
+def test_build_snapshot_root_uses_the_revision_the_trades_stage_recorded(tmp_path, monkeypatch):
+    monkeypatch.setattr(clerk_index, "CACHE", tmp_path / "cache")
+    monkeypatch.setattr(clerk_index, "SOURCES_DIR", tmp_path / "sources")
+    (tmp_path / "sources").mkdir()
+    (tmp_path / "sources" / "hf_trades.json").write_text(json.dumps({"sources": {"hf_trades": {"revision": "abc"}}}))
+    (tmp_path / "cache" / "hf" / "newer" / "data" / "political_filings").mkdir(parents=True)
+    with pytest.raises(FileNotFoundError):   # never falls back to another cached snapshot
+        clerk_index.build_snapshot_root()
+    (tmp_path / "cache" / "hf" / "abc" / "data" / "political_filings").mkdir(parents=True)
+    assert clerk_index.build_snapshot_root() == tmp_path / "cache" / "hf" / "abc"
+
+
+def test_the_stage_adds_the_line_and_never_fails_the_build(tmp_path, monkeypatch):
+    from pipeline import run as pipeline_run
+    monkeypatch.setattr(pipeline_run, "OUT", tmp_path)
+    (tmp_path / "meta.json").write_text(json.dumps({"reports": {"hf_trades": {}, "clerk_index": {"stale": 1}}}))
+    monkeypatch.setattr(clerk_index, "run", lambda: (_ for _ in ()).throw(OSError("index unreachable")))
+    pipeline_run.clerk_index()   # no exception: a failed check leaves the key out ("not checked")
+    assert json.loads((tmp_path / "meta.json").read_text())["reports"] == {"hf_trades": {}}
+    line = {"clerk_ptrs": 2, "in_dataset": 2, "failed": [], "missing_count": 0, "pending_count": 0}
+    monkeypatch.setattr(clerk_index, "run", lambda: line)
+    pipeline_run.clerk_index()
+    assert json.loads((tmp_path / "meta.json").read_text())["reports"] == {"hf_trades": {}, "clerk_index": line}

@@ -78,11 +78,12 @@ to be fresher and more complete than the dataset. On this snapshot the dataset l
 to the same filing date, so a rebuild would add a second extraction to maintain and, on this measurement, no filings.
 The Clerk's index is more useful as an **independent check** that the dataset still lists every filing the Clerk does.
 
-## Report line for `meta.json` (contract only; nothing writes it yet)
+## Report line for `meta.json`
 
-Defined 2026-12-08 (America/Chicago) so the check can later be run in the daily job without inventing its output then. No job writes
-this line today. The owner approved, on 2026-12-09, running the check in the daily job and showing its result on
-`/status` (next steps 1 and 2 below); neither is built yet. The key in `meta.json.reports` is `clerk_index` (`docs/data-dictionary.md`, type `Meta`).
+Defined 2026-12-08 (America/Chicago), before any job wrote it. The owner approved, on 2026-12-09, running the check in
+the daily job and showing its result on `/status`. Both are built: the `clerk_index` stage (`pipeline/run.py`, after
+`holdings_publish`) writes this line with `clerk_index.meta_line`, and `/status` reads it (`web/src/lib/domain/clerk.ts`);
+the daily job runs it from its first run after this branch merges. The key in `meta.json.reports` is `clerk_index` (`docs/data-dictionary.md`, type `Meta`).
 
 ```ts
 // meta.json.reports.clerk_index: a summary of pipeline/build/clerk_index.json from the same build. Absent when the
@@ -143,11 +144,13 @@ snapshot's `memberId` is M001135 and M001218 respectively. So any direct use of 
 where the dataset gives one, or from a human-reviewed crosswalk, and never from the index's name or district. A filing
 with no `memberId` stays unattributed.
 
-## Next steps (none switched on)
+## Next steps
 
-1. Show the check's result on `/status`: approved by the owner on 2026-12-09, not built yet. A gap is only reported,
-   never blocks a publish (owner decision 2026-12-08), because the trades dataset is outside the team's control.
-2. Run the check in the daily job after `trades` as a report: approved by the owner on 2026-12-09, not built yet. The
-   line it adds to `meta.json` is defined above and named in `docs/data-dictionary.md`.
+1. Done (owner approval 2026-12-09): the daily job's `clerk_index` stage checks every index year from 2014 against the
+   snapshot the `trades` stage read (the revision in `sources/hf_trades.json`, never another cached one) and adds the
+   line above to `meta.json`; a failure leaves the line out. A gap is only reported, never blocks a publish (owner
+   decision 2026-12-08), because the trades dataset is outside the team's control.
+2. Done: `/status` shows the line's counts, the latest filing date on each side and any failed or missing DocIDs, and
+   "Not checked in this build" when the line is absent or malformed. It does not show `not_in_index`.
 3. Optional, later: compare a sample of text-layer PTR PDFs row by row with the dataset's extracted rows
    (`docs/validation/` holds human spot-checks; this would be an automated companion, not a replacement).

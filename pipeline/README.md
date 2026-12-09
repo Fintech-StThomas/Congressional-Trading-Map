@@ -55,6 +55,7 @@ LDA API (off) ─────────► lda ──────────�
                                                                                          ▼
                          assemble ─► staging dir ─► swap ─► web/public/data/{members,trades,orgs,...}.json
                          holdings_publish (pass 2: overlaps vs this build) ─► web/public/data/holdings/
+                         clerk_index (report only: House Clerk filing index) ─► meta.json reports.clerk_index
                          validate ─► exit 1 on any failure
 ```
 
@@ -76,6 +77,7 @@ Times and peak memory (resident set of the whole process, which only grows) from
 | `holdings` | `holdings/` | HF `ZipLime/congress-trading` (by commit), build files | `web/public/data/holdings/`, `holdings-index.json`, `edges/holdings_owns.jsonl`, `orgs/holdings.jsonl`, `sources/holdings.json`, `holdings_rows.json` | 21-23 s | 1.7 GB |
 | `assemble` | `assemble/` | every plug-in file, `trades_resolved.parquet`; for review flags `companies.json`, `committees.json`, `crosswalk/committee_sectors.csv` and, when present, `sec_events.json` | every other file in `web/public/data/` (staging dir, then swap) | 84 s | 4.2 GB |
 | `holdings_publish` | `run.py` | the newly published member files | the holdings files again, with this build's overlaps; `meta.json.reports.holdings` | 21-23 s | |
+| `clerk_index` | `clerk_index.py` | House Clerk yearly filing indexes; the HF snapshot `trades` read | `build/clerk_index.json` (not published); `meta.json.reports.clerk_index`, left out if the check fails (never fails the build) | | |
 | `validate` | `validate.py` | `web/public/data/`, `trades*.parquet` | `validation_sample.csv` | 13 s | |
 
 `delays.json` (disclosure timing) is written by the `assemble` stage from `assemble/delays.py`, from the same current-version
@@ -385,15 +387,12 @@ contributions file (`indiv`), and publishes no individual contributor; the notic
 
 ## Financial history derived from annual reports
 
-`holdings/positions.py` joins annual asset rows to the published household trades;
-`profile.py` derives first/latest disclosed range change and debt history, using
-`ranges.py` for the same unknown/open-ended band rules. `holdings_publish` rebuilds
-these after assembly so the timelines use this run's trades. The extra public files
-are `holdings/positions/<id>.json`; summaries, change and leverage are in each
-`holdings/<id>.json` and selected summary columns in `holdings-index.json`.
-See the [contract](../docs/data-dictionary.md#position-timelines) before editing.
-`python -m pipeline.holdings.validate` invokes `validate_positions.py` to check the
-annual row partition, trade identity, complete transition set, citations, summaries
-and derived financial profile; run it in addition to `python -m pipeline.validate`.
-It writes `pipeline/build/timeline-sample.csv` for human review without overwriting
-an existing reviewed sample in `docs/validation/`.
+`holdings/positions.py` joins annual asset rows to the published household trades; `profile.py` derives first/latest
+disclosed range change and debt history, using `ranges.py` for the same unknown/open-ended band rules. `holdings_publish`
+rebuilds these after assembly so the timelines use this run's trades. The extra public files are
+`holdings/positions/<id>.json`; summaries, change and leverage are in each `holdings/<id>.json` and selected summary
+columns in `holdings-index.json`. See the [contract](../docs/data-dictionary.md#position-timelines) before editing.
+`python -m pipeline.holdings.validate` invokes `validate_positions.py` to check the annual row partition, trade identity,
+complete transition set, citations, summaries and derived financial profile; run it in addition to
+`python -m pipeline.validate`. It writes `pipeline/build/timeline-sample.csv` for human review without overwriting an
+existing reviewed sample in `docs/validation/`.

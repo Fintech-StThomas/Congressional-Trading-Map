@@ -81,6 +81,24 @@ def holdings_publish() -> None:
     write_json(OUT / "meta.json", meta)
 
 
+def clerk_index() -> None:
+    """House Clerk index check (pipeline/clerk_index.py), report only (owner decisions 2026-12-08 and 2026-12-09): the
+    Clerk's yearly filing indexes against the dataset snapshot the trades stage read, summarised in
+    meta.json.reports.clerk_index for /status. Any failure leaves that key out ("not checked"); it never fails the build."""
+    from . import clerk_index as ci
+    meta = read_json(OUT / "meta.json")
+    meta["reports"].pop("clerk_index", None)
+    try:
+        line = ci.run()
+    except Exception as e:  # noqa: BLE001 - a report-only check must never fail the pipeline
+        print(f"  clerk_index: failed ({type(e).__name__}: {e}); meta.json carries no clerk_index line")
+    else:
+        meta["reports"]["clerk_index"] = line
+        print(f"  clerk_index: Clerk PTRs {line['clerk_ptrs']}, in dataset {line['in_dataset']}, "
+              f"failed {len(line['failed'])}, missing {line['missing_count']}, pending {line['pending_count']}")
+    write_json(OUT / "meta.json", meta)
+
+
 STAGES: dict[str, Callable[[], None]] = {
     "spine": spine.run,
     "trades": trades.run,
@@ -94,6 +112,7 @@ STAGES: dict[str, Callable[[], None]] = {
     "holdings": holdings.run,  # before assemble, so its `owns` edges are merged in the same run
     "assemble": assemble.run,  # carries the holdings files over when it swaps web/public/data
     "holdings_publish": holdings_publish,
+    "clerk_index": clerk_index,  # report only, after the tree is in place: adds meta.json.reports.clerk_index
 }
 
 

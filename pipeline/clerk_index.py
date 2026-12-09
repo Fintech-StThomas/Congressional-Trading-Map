@@ -1,8 +1,9 @@
 """Check the trades dataset against the House Clerk's own filing index: python -m pipeline.clerk_index [--years ...].
 
-Report only. Nothing here is published: it writes pipeline/build/clerk_index.json and prints a summary, so a person
-can see whether every House periodic transaction report (PTR) the Clerk lists is in the dataset the site is built from.
-The counts in docs/house-clerk-direct.md are fields of that report.
+Report only: it writes pipeline/build/clerk_index.json (not published) and prints a summary, so a person can see
+whether every House periodic transaction report (PTR) the Clerk lists is in the dataset the site is built from. The
+daily job runs it as the `clerk_index` stage (pipeline/run.py), which adds a summary of that report to meta.json
+(`meta_line`; contract in docs/house-clerk-direct.md) for /status. The counts in that document are report fields.
 The Clerk publishes one ZIP a year (`<year>FD.zip`) holding an XML index of the disclosures it lists under that year
 (some rows carry a filing date in another year); PTRs carry
 FilingType "P". Filings are joined by the Clerk's DocID only, an exact key the dataset also stores (`docId`).
@@ -19,13 +20,14 @@ from pathlib import Path
 from typing import Any, Iterable
 from xml.etree import ElementTree as ET
 
-from .util import BUILD, CACHE, dumps, fetch
+from .util import BUILD, CACHE, SOURCES_DIR, dumps, fetch, read_json
 
 INDEX_URL = "https://disclosures-clerk.house.gov/public_disc/financial-pdfs/{year}FD.zip"
 PTR = "P"
 FIRST_YEAR = 2014          # House PTRs in the dataset are mostly 2014 on (STATUS.md, data sources)
 GRACE_DAYS = 7             # a PTR filed this recently and not yet in the dataset is "pending", not "missing"
 REPORT = BUILD / "clerk_index.json"
+LINE_DOC_IDS = 100         # missing DocIDs carried in meta.json's line; missing_count gives the total
 
 
 def parse_index(xml: bytes, index_year: int | None = None) -> list[dict[str, Any]]:
@@ -115,26 +117,57 @@ def latest_hf_root() -> Path:
     return roots[-1]
 
 
+def build_snapshot_root() -> Path:
+    """The dataset snapshot this build's trades stage read: the cached directory of the revision it recorded."""
+    revision = read_json(SOURCES_DIR / "hf_trades.json")["sources"]["hf_trades"]["revision"]
+    root = CACHE / "hf" / str(revision)
+    if not (root / "data" / "political_filings").is_dir():
+        raise FileNotFoundError(f"dataset snapshot {revision} is not in the download cache")
+    return root
+
+
+def build_report(years: list[int], hf_root: Path, today: date) -> dict[str, Any]:
+    """Read the Clerk's index for each year, reconcile it with the snapshot under hf_root, write REPORT, return it."""
+    clerk: list[dict[str, Any]] = []
+    sources = []
+    for y in years:
+        # the current year's index grows daily; past years change rarely, refresh weekly
+        meta = fetch(INDEX_URL.format(year=y), CACHE / "clerk" / f"{y}FD.zip",
+                     max_age=86_400 if y == today.year else 7 * 86_400)
+        clerk += parse_index(read_zip(CACHE / "clerk" / f"{y}FD.zip"), y)
+        sources.append({k: meta[k] for k in ("url", "retrieved", "sha256")})
+    rep = reconcile(clerk, dataset_filings(hf_root), today, set(years))
+    rep |= {"years": years, "dataset_snapshot": hf_root.name, "dataset_house": dataset_identity(hf_root),
+            "sources": sources}
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT.write_text(dumps(rep))
+    return rep
+
+
+def meta_line(rep: dict[str, Any]) -> dict[str, Any]:
+    """meta.json.reports.clerk_index: each field is a report field or its length, except missing_doc_ids (the first
+    LINE_DOC_IDS DocIDs of missing, in the report's order). No name, state-district or member id."""
+    same = ("as_of", "grace_days", "years", "dataset_snapshot", "clerk_ptrs", "in_dataset", "dataset_status", "failed",
+            "missing_by_year", "undated_ptrs", "not_in_index_by_year", "latest_filed", "sources")
+    return {k: rep[k] for k in same} | {
+        "missing_count": len(rep["missing"]), "missing_doc_ids": [r["doc_id"] for r in rep["missing"][:LINE_DOC_IDS]],
+        "pending_count": len(rep["pending"]), "not_in_index_count": len(rep["not_in_index"])}
+
+
+def run() -> dict[str, Any]:
+    """The daily-job stage's work: check every index year against this build's snapshot; return the meta.json line."""
+    today = date.today()
+    hf_root = build_snapshot_root()
+    return meta_line(build_report(list(range(FIRST_YEAR, today.year + 1)), hf_root, today))
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     today = date.today()
     p.add_argument("--years", type=int, nargs="+", default=list(range(FIRST_YEAR, today.year + 1)))
     p.add_argument("--hf-root", type=Path, help="dataset snapshot directory (default: newest cached one)")
     a = p.parse_args(argv)
-    clerk: list[dict[str, Any]] = []
-    sources = []
-    for y in a.years:
-        # the current year's index grows daily; past years change rarely, refresh weekly
-        meta = fetch(INDEX_URL.format(year=y), CACHE / "clerk" / f"{y}FD.zip",
-                     max_age=86_400 if y == today.year else 7 * 86_400)
-        clerk += parse_index(read_zip(CACHE / "clerk" / f"{y}FD.zip"), y)
-        sources.append({k: meta[k] for k in ("url", "retrieved", "sha256")})
-    hf_root = a.hf_root or latest_hf_root()
-    rep = reconcile(clerk, dataset_filings(hf_root), today, set(a.years))
-    rep |= {"years": a.years, "dataset_snapshot": hf_root.name, "dataset_house": dataset_identity(hf_root),
-            "sources": sources}
-    REPORT.parent.mkdir(parents=True, exist_ok=True)
-    REPORT.write_text(dumps(rep))
+    rep = build_report(a.years, a.hf_root or latest_hf_root(), today)
     print(f"Clerk PTRs {rep['clerk_ptrs']}, in dataset {rep['in_dataset']} {rep['dataset_status']}, "
           f"missing {len(rep['missing'])} {rep['missing_by_year']}, pending {len(rep['pending'])}, "
           f"dataset-only {len(rep['not_in_index'])} {rep['not_in_index_by_year']} -> {REPORT}")

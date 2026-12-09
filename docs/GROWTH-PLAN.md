@@ -55,10 +55,10 @@ those; it lists them so the owner can decide.
 
 ### C. Credibility: what the project can show for itself (no owner gate unless noted)
 
-1. **Clerk index check** (started, report only): `python -m pipeline.clerk_index` compares the trades dataset with the
-   House Clerk's yearly filing index by DocID. Its `meta.json` report line is defined (contract only,
-   `docs/house-clerk-direct.md`); next, approved by the owner on 2026-12-09: run it in the daily job and show its
-   result on `/status`.
+1. **Clerk index check** (built, report only): `python -m pipeline.clerk_index` compares the trades dataset with the
+   House Clerk's yearly filing index by DocID. Approved by the owner on 2026-12-09 and built: the daily job runs it as
+   the `clerk_index` stage, which writes the `meta.json` line defined in `docs/house-clerk-direct.md`, and `/status`
+   shows it (live from the first daily run after the merge).
 2. **Homepage claims**, each linked to its proof and each verified against the current build before it ships.
    Candidates: a tie is drawn only when a filed record names both ends or a published rule is met (settled decision);
    where a flag rule has a chance baseline, the baseline is shown beside the count (`docs/review-flags.md`); pages
@@ -101,9 +101,8 @@ or donation page; the built page was removed before merge. C1: run it in the dai
 1. Done in this change: the C1 report and findings, this plan, the STATUS entry.
 2. Owner decisions still open (the decisions so far are above): media-law review (C4), a survey of officials beyond
    Congress (D4).
-3. Without waiting for those: the `meta.json` line for C1 (defined, not written by any job), the human reviews (C3),
-   drafting homepage claims (C2).
-4. Approved 2026-12-09, not built yet: C1 in the daily job, shown on `/status`. Then, as the owner approves each:
+3. Without waiting for those: the human reviews (C3), drafting homepage claims (C2).
+4. Built after the 2026-12-09 approval: C1 in the daily job, shown on `/status`. Then, as the owner approves each:
    homepage, distribution (E), sources (D) one at a time.
 
 ## 4. Not checked
