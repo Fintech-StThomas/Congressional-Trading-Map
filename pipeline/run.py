@@ -86,6 +86,9 @@ def clerk_index() -> None:
     Clerk's yearly filing indexes against the dataset snapshot the trades stage read, summarised in
     meta.json.reports.clerk_index for /status. Any failure leaves that key out ("not checked"); it never fails the build."""
     from . import clerk_index as ci
+    if not (OUT / "meta.json").exists():   # run alone without a published tree: nothing to annotate
+        print("  clerk_index: skipped (no meta.json in the published tree)")
+        return
     meta = read_json(OUT / "meta.json")
     meta["reports"].pop("clerk_index", None)
     try:

@@ -8,8 +8,8 @@ export const CLERK_CHECK = {
   listed: (years: number[]) => `Reports the Clerk lists (${years[0] === years[years.length - 1] ? years[0] : `${years[0]}–${years[years.length - 1]}`})`,
   inDataset: "In the dataset",
   notRead: "In the dataset, but its trades could not be read",
-  missing: (graceDays: number) => `Missing from the dataset (filed more than ${graceDays} days before the check)`,
-  pending: (graceDays: number) => `Filed in the last ${graceDays} days, not in the dataset yet`,
+  missing: (graceDays: number) => `Missing from the dataset (filed ${graceDays} or more days before the check, or undated)`,
+  pending: (graceDays: number) => `Filed fewer than ${graceDays} days before the check, not in the dataset yet`,
   latest: "Latest filing date",
   latestBoth: (clerk: string | null, dataset: string | null) =>
     `Clerk ${clerk ? date(clerk) : "none"} · dataset ${dataset ? date(dataset) : "none"}`,

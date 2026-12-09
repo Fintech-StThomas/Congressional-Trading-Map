@@ -218,3 +218,6 @@ def test_the_stage_adds_the_line_and_never_fails_the_build(tmp_path, monkeypatch
     monkeypatch.setattr(clerk_index, "run", lambda: line)
     pipeline_run.clerk_index()
     assert json.loads((tmp_path / "meta.json").read_text())["reports"] == {"hf_trades": {}, "clerk_index": line}
+    (tmp_path / "meta.json").unlink()
+    pipeline_run.clerk_index()   # run alone with no published tree: skipped, no exception, nothing written
+    assert not (tmp_path / "meta.json").exists()

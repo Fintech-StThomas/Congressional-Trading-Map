@@ -29,6 +29,8 @@ export function readClerkCheck(meta: Meta): ClerkCheck | null {
   const years = Array.isArray(l.years) && l.years.length > 0 && l.years.every(num) ? (l.years as number[]) : null;
   if (!asOf || !years || !num(l.grace_days) || !num(l.clerk_ptrs) || !num(l.in_dataset) || !num(l.missing_count)
     || !num(l.pending_count) || !strs(l.failed) || !strs(l.missing_doc_ids)) return null;
+  // the list is the first DocIDs of the missing ones: never longer than the count, never empty when the count is not
+  if (l.missing_doc_ids.length > l.missing_count || (l.missing_count > 0 && l.missing_doc_ids.length === 0)) return null;
   const latest = (l.latest_filed ?? {}) as Record<string, unknown>;
   return {
     asOf, graceDays: l.grace_days, years: [...years].sort((a, b) => a - b), clerkPtrs: l.clerk_ptrs,

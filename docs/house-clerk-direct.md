@@ -11,8 +11,8 @@ and no key. Two kinds of statement are kept apart below:
 
 **Command.** `python -m pipeline.clerk_index [--years 2014 ... 2026] [--hf-root DIR]` downloads the yearly index ZIPs
 (cached under `pipeline/.cache/clerk/`; the current year refreshed daily, past years weekly), compares every PTR with
-the House filings of the cached trades dataset snapshot by DocID, writes the report and prints one line. It is not a
-stage, writes no plug-in file and fails nothing. `--hf-root` takes a snapshot directory holding
+the House filings of the cached trades dataset snapshot by DocID, writes the report and prints one line. Run by
+hand it writes no plug-in file and fails nothing; the daily job runs the same check as the `clerk_index` stage (below). `--hf-root` takes a snapshot directory holding
 `data/political_filings/*.parquet`. The report's `sources` field records each ZIP's address, retrieval time and
 SHA-256.
 

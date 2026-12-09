@@ -55,8 +55,8 @@ def reconcile(clerk: Iterable[dict[str, Any]], dataset: dict[str, tuple[str, dat
     """Compare the Clerk's PTRs with the dataset's House filings (doc_id -> (extraction status, filing date)).
 
     clerk holds every row of the indexes read (all filing types); dataset holds every House filing of the snapshot.
-    missing: a Clerk PTR listed more than grace_days ago (or with no filing date) that is absent from the dataset.
-    pending: absent but filed within grace_days. failed: present, but the dataset could not extract it.
+    missing: a Clerk PTR filed grace_days or more before as_of (or with no filing date) that is absent from the dataset.
+    pending: absent and filed fewer than grace_days before as_of. failed: present, but the dataset could not extract it.
     not_in_index: dataset House filings with a filing year in `years` whose DocID is in no row, of any type, of the
     indexes read (a lead to check, not an error; a filing listed only in the index of a year not read also lands here).
     index_years: rows and PTR rows per index read. latest_filed: the newest filing date on each side.

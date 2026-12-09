@@ -26,7 +26,7 @@ test("absent or malformed reads as not checked", () => {
   assert.equal(readClerkCheck(meta(undefined)), null);
   assert.equal(readClerkCheck(meta(null)), null);
   for (const [k, v] of [["clerk_ptrs", "7762"], ["missing_count", -1], ["missing_count", undefined], ["failed", "8217394"],
-    ["years", []], ["as_of", "yesterday"], ["missing_doc_ids", [1]], ["grace_days", 1.5]]) {
+    ["years", []], ["as_of", "yesterday"], ["missing_doc_ids", [1]], ["grace_days", 1.5], ["missing_doc_ids", ["1"]]]) {
     assert.equal(readClerkCheck(meta({ ...LINE, [k]: v })), null, `${k}=${JSON.stringify(v)}`);
   }
 });
@@ -41,7 +41,9 @@ test("an unreadable latest date shows as none, not as a made-up date", () => {
 test("copy: year range, grace period and the cut DocID list", () => {
   assert.equal(CLERK_CHECK.listed([2014, 2026]), "Reports the Clerk lists (2014–2026)");
   assert.equal(CLERK_CHECK.listed([2025]), "Reports the Clerk lists (2025)");
-  assert.match(CLERK_CHECK.missing(7), /more than 7 days/);
+  assert.match(CLERK_CHECK.missing(7), /7 or more days before the check, or undated/);
+  assert.equal(readClerkCheck(meta({ ...LINE, missing_count: 3, missing_doc_ids: [] })), null);
+  assert.equal(readClerkCheck(meta({ ...LINE, missing_count: 300, missing_doc_ids: ["1", "2"] })).missingCount, 300);
   assert.equal(CLERK_CHECK.moreDocs(100, 1234), "First 100 of 1,234.");
   assert.match(CLERK_CHECK.note, /not the trades inside them/);
 });
