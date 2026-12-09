@@ -45,7 +45,7 @@ for 2012 to 2026.
 | Rows in the Clerk's indexes 2014 to 2026, all filing types | 33,537 | `clerk_rows` |
 | PTRs among them | 7,762 | `clerk_ptrs` |
 | of those, in the dataset | 7,762 (7,761 extracted, 1 failed: DocID 8217394) | `in_dataset`, `dataset_status`, `failed` |
-| missing from the dataset; pending (filed within 7 days) | 0; 0 | `missing`, `pending` |
+| missing from the dataset; pending (filed fewer than 7 days before the check) | 0; 0 | `missing`, `pending` |
 | Latest PTR filing date in the indexes; latest House filing date in the dataset | 2026-12-03; 2026-12-03 | `latest_filed` |
 | House filings in the dataset | 8,478 | `dataset_house.filings` |
 | of those, dated 2014 to 2026 with no row of any type in those indexes | 716 (2014: 675, 2015: 41) | `not_in_index`, `not_in_index_by_year` |

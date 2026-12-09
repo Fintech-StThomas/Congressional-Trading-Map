@@ -25,6 +25,10 @@ It exists so a person can check the data against the source documents.
   McCaul Pioneer claim and the five scanned rows still marked "needs checking by eye", which have a teammate's
   "Checked by" entry but no `yes`, `no` or `partly`): an AI reading, not a sign-off.
 
+- [`org-overrides-evidence-2026-12.md`](org-overrides-evidence-2026-12.md) collates SEC and FEC records beside each
+  of the 205 PAC-sponsor overrides in `pipeline/crosswalk/org_overrides.csv`, with empty columns for a person's
+  decision: a machine collation, not a sign-off.
+
 A mismatch is worth more than a match: record it, then trace it to the pipeline step that caused it.
 
 ## Position timeline checks (15 November 2026)
