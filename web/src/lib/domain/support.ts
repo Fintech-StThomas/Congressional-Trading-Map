@@ -1,4 +1,5 @@
-// Whether the site takes contributions, and where the link goes: PT_SUPPORT_URL, read at build and render time.
+// Whether the site takes contributions, and where the link goes: PT_SUPPORT_URL, read when the site is built.
+// /about and /about/costs are prerendered, so setting or changing it takes effect only after a redeploy.
 // Only an https address with a host and no user name or password is accepted; anything else means "no support page",
 // so a missing or mistyped setting hides the page and its link instead of publishing a broken or unsafe address.
 

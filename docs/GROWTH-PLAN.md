@@ -7,9 +7,10 @@ one on standing apart from other class projects that, by the owner's account, sh
 same public sources. The ideas were checked against `STATUS.md`, `docs/PRODUCT-PLAN.md` and
 `docs/SOURCE-EXPANSION.md`, and one of them was measured (`docs/house-clerk-direct.md`).
 
-This plan adds an audience and a funding track to `PRODUCT-PLAN.md`. It does not replace that plan's order and it
-reopens no settled decision. Nothing outside this repository was checked unless a line says so; section 4 lists what
-was not.
+This plan adds an audience and a funding track to `PRODUCT-PLAN.md`. It does not replace that plan's order and does
+not reopen a settled decision by itself. The one settled decision changed since, the running-costs page, was changed
+by the owner on 2026-12-08 (section 3) and is recorded in STATUS. Nothing outside this repository was checked unless a
+line says so; section 4 lists what was not.
 
 **Owner gate.** Every item marked **owner** waits for the owner or the team. So does anything else, marked or not, that
 spends money, contacts a person or an organisation (applications, outreach, posts, messages), creates an account,

@@ -1,14 +1,23 @@
 // Smoke tests for review flags against the built site: /flags (statement, rules, both views, rule filter, row links),
 // a member page with a flagged trade (summary line, neutral badge, the "Around this trade" panel and its sources),
-// /method's anchors and the flags feed. Uses BASE_URL when set; otherwise starts `next start` on port 3129. They need a
+// /method's anchors and the flags feed. Uses BASE_URL when set; otherwise starts `next start` on a free port the system picks. They need a
 // data build that carries flags.json and skip on the sample fixtures and older builds.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import net from "node:net";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+
+async function freePort() {
+  const probe = net.createServer();
+  await new Promise((resolve, reject) => probe.listen(0, "127.0.0.1", resolve).on("error", reject));
+  const { port } = probe.address();
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
+}
 
 let base = process.env.BASE_URL;
 let server;
@@ -19,8 +28,9 @@ const BANNED = /suspicious|\bsus\b|corrupt|insider trading|red flag/i;
 
 before(async () => {
   if (!base) {
-    base = "http://localhost:3129";
-    server = spawn("npx", ["next", "start", "-p", "3129"], { stdio: "ignore", cwd: new URL("..", import.meta.url).pathname, detached: true });
+    const port = await freePort();
+    base = `http://127.0.0.1:${port}`;
+    server = spawn("npx", ["next", "start", "-p", String(port)], { stdio: "ignore", cwd: new URL("..", import.meta.url).pathname, detached: true });
     for (let i = 0; i < 60; i++) {
       try { if ((await fetch(base)).ok) break; } catch {}
       await new Promise((r) => setTimeout(r, 500));
