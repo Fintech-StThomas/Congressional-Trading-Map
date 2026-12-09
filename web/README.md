@@ -37,7 +37,6 @@ web/
     │   ├── types.ts      the contract's types, copied verbatim from the data dictionary
     │   ├── format.ts     every money figure, range, date, count and seat label
     │   ├── copy.ts       fixed wording: site name, tagline, disclaimer, notices, "what this does not show", Case wording
-    │   ├── copy-support.ts  wording for the running-costs page (/about/costs) and its line on /about
     │   ├── copy-ui.ts    wording for the interface chrome: header menus, member action row, section index, "Show all", assumptions chip (import from here)
     │   ├── copy-discovery.ts  wording for /new (`NEW`), organisation feeds (`ORG_FEED`) and watchlists (`WATCH`); import from here, not copy.ts
     │   ├── copy-amend.ts, copy-precision.ts, copy-member-totals.ts, copy-finance-receipts.ts, copy-finance-totals.ts, copy-permalink.ts  wording for amended trades and /method exclusions, exact owners and totals, member money totals, campaign receipts, PAC committee totals, and org/delays permalinks; import from the file, not copy.ts
@@ -236,9 +235,8 @@ Create a project with **Root Directory `web`**, framework Next.js, default build
 | Name | Value | Environments |
 |---|---|---|
 | `DATA_BASE_URL` | `https://pub-b6acb08f97e345d68ebc4629e915f8ab.r2.dev/data` (the public base URL of the data tree; no trailing slash needed; the bucket must serve `meta.json`, `members.json`, … directly under it and return 404 for missing files) | Production and Preview |
-| `PT_SUPPORT_URL` | optional, not set as of 2026-12-08: an https contribution link. When set (and redeployed), `/about` gains a small "Running costs" line leading to `/about/costs` (`lib/domain/support.ts`, wording in `lib/copy-support.ts`); unset or not https, neither exists | Production |
 
-Both are read at build time. For `DATA_BASE_URL`, the rewrites, the data year, which routes prebuild and the URL the server functions fetch from are all fixed by the build (`next.config.ts` inlines it for the server code), so changing it needs a redeploy, and Preview builds need it as much as Production. `PT_SUPPORT_URL` is fixed the same way: `/about` and `/about/costs` are prerendered, so setting, changing or removing it also needs a redeploy. Nothing else is needed: no CORS rules (the browser only talks to the site), no secrets (the bucket is public). In remote mode nothing reads `public/data` (it is not in the repository anyway), so the build only prerenders the handful of routes listed above.
+It is read at build time: the rewrites, the data year, which routes prebuild and the URL the server functions fetch from are all fixed by the build (`next.config.ts` inlines it for the server code), so changing it needs a redeploy, and Preview builds need it as much as Production. Nothing else is needed: no CORS rules (the browser only talks to the site), no secrets (the bucket is public). In remote mode nothing reads `public/data` (it is not in the repository anyway), so the build only prerenders the handful of routes listed above.
 
 If `DATA_BASE_URL` is missing on Vercel, the build fails with "refusing to build the SAMPLE site" instead of publishing the fixtures (set `PT_DATA=fixtures` to build the sample site on purpose, e.g. for a demo). If it is set but unreachable or malformed at build time, the build fails with the URL in the error. If storage is down at request time, pages already generated keep being served (stale) and first-time pages show the error page until it is back. Geometry: `public/geo/us-states.json` (us-atlas states-10m) is a required static import. A missing asset fails compilation; incomplete/invalid projected geometry fails prerendering rather than publishing an empty map. No CDN/cache fallback is used.
 

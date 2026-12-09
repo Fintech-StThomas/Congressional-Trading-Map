@@ -8,8 +8,8 @@ same public sources. The ideas were checked against `STATUS.md`, `docs/PRODUCT-P
 `docs/SOURCE-EXPANSION.md`, and one of them was measured (`docs/house-clerk-direct.md`).
 
 This plan adds an audience and a funding track to `PRODUCT-PLAN.md`. It does not replace that plan's order and does
-not reopen a settled decision by itself. The one settled decision changed since, the running-costs page, was changed
-by the owner on 2026-12-08 (section 3) and is recorded in STATUS. Nothing outside this repository was checked unless a
+not reopen a settled decision. The owner chose a running-costs page on 2026-12-08 and dropped it on 2026-12-09
+(section 3), so the settled "no donation prompts" rule in STATUS is unchanged. Nothing outside this repository was checked unless a
 line says so; section 4 lists what was not.
 
 **Owner gate.** Every item marked **owner** waits for the owner or the team. So does anything else, marked or not, that
@@ -22,14 +22,14 @@ those; it lists them so the owner can decide.
 | Idea | Verdict | Why |
 |---|---|---|
 | Sell an API, a paid tier, ads | **Dropped** | Settled: free, no ads; 5 U.S.C. 13107(c) (STATUS). FEC data carries a similar limit, 52 U.S.C. 30111(a)(4) (`SOURCE-EXPANSION.md` 3.6, not re-verified there) |
-| Donate link | **Owner decided 2026-12-08; counsel open** | Settled: no donation prompts on data pages. The owner chose one very small page reached from the foot of `/about` (section 3); counsel's view on whether 13107(c)'s solicitation bar reaches it is still open |
+| Donate link | **Dropped, owner 2026-12-09** | Settled: no donation prompts on data pages. The owner first chose one very small running-costs page (2026-12-08), then dropped it (2026-12-09, section 3); it was removed before merge |
 | Rebuild House trades from Clerk files to be fresher | **Dropped** | Measured on one snapshot: the dataset lists all 7,762 PTRs in the Clerk's 2014 to 2026 indexes, up to the same filing date (`docs/house-clerk-direct.md`). The Clerk's index becomes an independent check instead |
 | Attribute Clerk filings by district and date | **Dropped** | Gives the wrong member for five 2025 PTRs (same document); names are never a matching method |
 | Senate holdings from eFD | **Blocked** | Owner and counsel decision (`SOURCE-EXPANSION.md` 3.1) |
 | Officials beyond Congress (federal judges, executive branch) | **Deferred, owner** | `PRODUCT-PLAN.md` puts executive, judicial and state populations outside the first release. Sources, identifiers and terms for them were not examined; a survey like `SOURCE-EXPANSION.md` comes first |
 | Paying for hosting | **Measure first** | Vercel has been on the free plan since 2026-11-23 (STATUS). STATUS carries two estimates for the R2 release archive (about 12 MB a day from one measured day with each distinct file stored once; about 86 GB a year unthinned in its next-actions list). No bill was looked at |
 | In-kind hosting programmes, grants, sponsorship | **Owner, unchecked** | No programme's terms or eligibility were read |
-| New name or custom domain | **Domain: owner decided 2026-12-08, kept. Name: owner, open** | The owner keeps the site's current domain (section 3); the name was not decided. The name clash is the owner's account; no other project was examined. A custom domain for R2 is a separate item already listed in STATUS (r2.dev answered 429 on 2026-11-16); the owner's answer did not mention it |
+| New name or custom domain | **Owner decided: both kept** | The owner keeps the site's current domain (2026-12-08) and the name "Paper Trail", with no custom domain for now (2026-12-09, section 3). The name clash is the owner's account; no other project was examined. A custom domain for R2 is a separate item already listed in STATUS (r2.dev answered 429 on 2026-11-16); neither of the owner's answers (2026-12-08, 2026-12-09) addressed it |
 | Homepage that states the project's standards | **Kept** | The standards are settled decisions and published method (section 2, C2); each claim must be checked against the build before it is shown |
 | Saved boards, embeds, feeds, share images, exports | **Already built** | `PRODUCT-PLAN.md` R3.2 and R4.1 (STATUS) |
 
@@ -38,11 +38,10 @@ those; it lists them so the owner can decide.
 ### A. Identity (owner)
 
 1. Domain: decided 2026-12-08. The owner keeps the site's current domain, so no domain is bought and no deployment
-   setting changes for the site's address.
-2. Name: still open. Keep "Paper Trail", or rename. Names floated in the brainstorm, none checked for availability or
-   prior use: Red Thread, As Filed, Matter of Record. Checking GitHub, trademark and social handles comes before
-   choosing. Whether a new name would call for a new domain after all is part of that choice and was not looked at.
-3. A rename touches `README.md`, site metadata, the pitch material and the repository name; do it in one pull request.
+   setting changes for the site's address. Confirmed 2026-12-09: no custom domain for now.
+2. Name: decided 2026-12-09, keep "Paper Trail". The names floated in the brainstorm (Red Thread, As Filed, Matter of
+   Record) are not pursued; none was checked for availability or prior use.
+3. If a rename comes back, it touches `README.md`, site metadata, the pitch material and the repository name; do it in one pull request.
 
 ### B. Funding (owner, every item)
 
@@ -51,16 +50,15 @@ those; it lists them so the owner can decide.
 2. If there is a bill worth covering, the options from the brainstorm are in-kind hosting programmes, a sponsorship
    account for the repository, grants, and a `/support` page that states costs, who pays, and that money never buys
    coverage or changes data. Each one is an application, an account or a published page, and each needs its terms read
-   and the 13107(c) question answered first. Owner decision 2026-12-08: the page is `/about/costs` (section 3). It is
-   built and switched off; switching it on means choosing a payment service and setting `PT_SUPPORT_URL`, both the
-   owner's, and the terms and 13107(c) questions in section 4 are still open.
+   and the 13107(c) question answered first. The owner dropped the page on 2026-12-09 (section 3); the other options
+   were not examined.
 
 ### C. Credibility: what the project can show for itself (no owner gate unless noted)
 
 1. **Clerk index check** (started, report only): `python -m pipeline.clerk_index` compares the trades dataset with the
    House Clerk's yearly filing index by DocID. Its `meta.json` report line is defined (contract only,
-   `docs/house-clerk-direct.md`); next, (**owner**) run it in the daily job, a scheduled-job change, and decide
-   whether and how `/status` shows it.
+   `docs/house-clerk-direct.md`); next, approved by the owner on 2026-12-09: run it in the daily job and show its
+   result on `/status`.
 2. **Homepage claims**, each linked to its proof and each verified against the current build before it ships.
    Candidates: a tie is drawn only when a filed record names both ends or a published rule is met (settled decision);
    where a flag rule has a chance baseline, the baseline is shown beside the count (`docs/review-flags.md`); pages
@@ -83,7 +81,7 @@ those; it lists them so the owner can decide.
 4. Officials beyond Congress: a feasibility survey first (**owner** decides whether to start one). It would need a new
    entity kind in the data contract and exact identifiers or a reviewed crosswalk, as for every existing source.
 
-### E. Distribution (after the name, A2)
+### E. Distribution
 
 1. Not built yet, site code: a sitemap, structured-data markup, a "how to cite" page. A merge to `main` deploys, so
    the owner merges.
@@ -93,28 +91,26 @@ those; it lists them so the owner can decide.
 
 ## 3. Order
 
-**Owner decisions, 2026-12-08.** A1: keep the current domain (the name, A2, was not decided). B2: one very small
-running-costs page, `/about/costs`, reached only from a small line at the foot of `/about`; not in navigation, not
-indexed, and present only when `PT_SUPPORT_URL` holds an https link (built; no link set). C1: report only; a gap never
-blocks a publish. Still open: the name (A2), C1 in the daily job and where its result is shown, C4, D4.
+**Owner decisions, 2026-12-08.** A1: keep the current domain. B2: one very small running-costs page (dropped the next
+day). C1: report only; a gap never blocks a publish.
+
+**Owner decisions, 2026-12-09.** A1: no custom domain for now. A2: keep the name "Paper Trail". B2: no running-costs
+or donation page; the built page was removed before merge. C1: run it in the daily job and show its result on
+`/status`, as the agent recommended. Still open: C4, D4.
 
 1. Done in this change: the C1 report and findings, this plan, the STATUS entry.
-2. Owner decisions still open (the 2026-12-08 decisions are above): the name (A2), C1 in the daily job and where its
-   result is shown, media-law review (C4), a survey of officials beyond Congress (D4).
+2. Owner decisions still open (the decisions so far are above): media-law review (C4), a survey of officials beyond
+   Congress (D4).
 3. Without waiting for those: the `meta.json` line for C1 (defined, not written by any job), the human reviews (C3),
    drafting homepage claims (C2).
-4. Then, as the owner approves each: C1 in the daily job, homepage, distribution (E), sources (D) one at
-   a time.
+4. Approved 2026-12-09, not built yet: C1 in the daily job, shown on `/status`. Then, as the owner approves each:
+   homepage, distribution (E), sources (D) one at a time.
 
 ## 4. Not checked
 
 - Any hosting, sponsorship or grant programme; Cloudflare's current terms and prices. Media-law help: only the web
-  search listed in C4. Vercel (read 2026-12-08): its terms say a Hobby plan is for "personal or non-commercial use"
-  and define neither term; nothing read says whether a contribution link makes a site commercial (the fair-use page's
-  example lists did not load in the copies fetched).
-- The site footer reads "No commercial use or solicitation (5 U.S.C. 13107(c))"; whether a contribution page sits
-  well beside that line is for counsel.
-- Whether 5 U.S.C. 13107(c) or 52 U.S.C. 30111(a)(4) limit donations, sponsorships or grants for a site built on this
+  search listed in C4.
+- Whether 5 U.S.C. 13107(c) or 52 U.S.C. 30111(a)(4) limit sponsorships or grants for a site built on this
   data: a question for counsel, not answered here.
-- Other projects using the name "Paper Trail", and whether any proposed name or domain is free.
+- Other projects using the name "Paper Trail" (the owner kept the name on 2026-12-09).
 - Sources for judges and executive-branch officials.

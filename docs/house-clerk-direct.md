@@ -81,8 +81,8 @@ The Clerk's index is more useful as an **independent check** that the dataset st
 ## Report line for `meta.json` (contract only; nothing writes it yet)
 
 Defined 2026-12-08 (America/Chicago) so the check can later be run in the daily job without inventing its output then. No job writes
-this line today; wiring the check into the daily job and showing its result to readers are owner decisions (next
-steps 1 and 2 below). The key in `meta.json.reports` is `clerk_index` (`docs/data-dictionary.md`, type `Meta`).
+this line today. The owner approved, on 2026-12-09, running the check in the daily job and showing its result on
+`/status` (next steps 1 and 2 below); neither is built yet. The key in `meta.json.reports` is `clerk_index` (`docs/data-dictionary.md`, type `Meta`).
 
 ```ts
 // meta.json.reports.clerk_index: a summary of pipeline/build/clerk_index.json from the same build. Absent when the
@@ -145,10 +145,9 @@ with no `memberId` stays unattributed.
 
 ## Next steps (none switched on)
 
-1. Owner decision: show the check's result to readers (for example on `/status`), with which wording, and whether a
-   future gap should only be reported or should block a publish. Recommendation: report only, because the trades
-   dataset is outside the team's control.
-2. Owner: wire the check into the daily job after `trades` as a report (a change to a scheduled job). The line it adds
-   to `meta.json` is defined above and named in `docs/data-dictionary.md`.
+1. Show the check's result on `/status`: approved by the owner on 2026-12-09, not built yet. A gap is only reported,
+   never blocks a publish (owner decision 2026-12-08), because the trades dataset is outside the team's control.
+2. Run the check in the daily job after `trades` as a report: approved by the owner on 2026-12-09, not built yet. The
+   line it adds to `meta.json` is defined above and named in `docs/data-dictionary.md`.
 3. Optional, later: compare a sample of text-layer PTR PDFs row by row with the dataset's extracted rows
    (`docs/validation/` holds human spot-checks; this would be an automated companion, not a replacement).
