@@ -411,6 +411,7 @@ type Meta = {
   sources: { [id: string]: Source };   // every Evidence.source is a key here
   reports: { [plugin: string]: object }; // each plug-in's free-form report, keyed by its sources/<file stem>.json
                                           // (fec, hf_trades, holdings, legislators, sec, trade_edges; lda when on)
+                                          // clerk_index: Clerk check summary, defined in docs/house-clerk-direct.md
   counts: {
     members: number; current_members: number; trades: number; orgs: number; cases: number; org_shards: number;
     edges: number; edges_by_type: { [type: string]: number };            // every tie, published or not

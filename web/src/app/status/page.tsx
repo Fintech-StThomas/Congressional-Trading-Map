@@ -4,10 +4,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { STATUS } from "@/lib/copy";
+import { CLERK_CHECK as CC } from "@/lib/copy-clerk";
 import { IS_SAMPLE, latestData } from "@/lib/data/server";
 import { metaBuild, metaCoverageNotes, metaSources } from "@/lib/data/meta";
 import { REVALIDATE_SECONDS } from "@/lib/data/remote";
 import { siteTerms } from "@/lib/domain/method-build";
+import { readClerkCheck } from "@/lib/domain/clerk";
 import { readLatestRun, type DailyRun } from "@/lib/domain/runstatus";
 import { count, date, releaseShort } from "@/lib/format";
 import { correctionsLogUrl, dailyRunApiUrl, safeHttpUrl } from "@/lib/urls";
@@ -43,6 +45,7 @@ export default async function StatusPage() {
   const build = metaBuild(meta);
   const sources = metaSources(meta);
   const notes = metaCoverageNotes(meta);
+  const clerk = readClerkCheck(meta);
   const runHref = run.kind === "run" ? run.run.url : null;
 
   return (
@@ -109,6 +112,33 @@ export default async function StatusPage() {
               );
             })}
           </ul>
+        )}
+      </section>
+
+      <section className="section" aria-labelledby="st-clerk">
+        <h2 id="st-clerk">{CC.heading}</h2>
+        <p className="section__note">{CC.note}</p>
+        {clerk ? (
+          <>
+            <dl className="kv status__kv" data-testid="status-clerk">
+              <div><dt>{CC.listed(clerk.years)}</dt><dd className="mono">{count(clerk.clerkPtrs)}</dd></div>
+              <div><dt>{CC.inDataset}</dt><dd className="mono">{count(clerk.inDataset)}</dd></div>
+              <div><dt>{CC.notRead}</dt><dd className="mono">{count(clerk.failed.length)}</dd></div>
+              <div><dt>{CC.missing(clerk.graceDays)}</dt><dd className="mono">{count(clerk.missingCount)}</dd></div>
+              <div><dt>{CC.pending(clerk.graceDays)}</dt><dd className="mono">{count(clerk.pendingCount)}</dd></div>
+              <div><dt>{CC.latest}</dt><dd className="mono">{CC.latestBoth(clerk.latestClerk, clerk.latestDataset)}</dd></div>
+              <div><dt>{CC.checked}</dt><dd className="mono">{date(clerk.asOf)}</dd></div>
+            </dl>
+            {clerk.failed.length > 0 && <p className="section__note">{CC.notRead}. {CC.docs}: <span className="mono">{clerk.failed.join(", ")}</span></p>}
+            {clerk.missingCount > 0 && (
+              <p className="section__note">
+                {CC.missing(clerk.graceDays)}. {CC.docs}: <span className="mono">{clerk.missingDocIds.join(", ")}</span>
+                {clerk.missingDocIds.length < clerk.missingCount && <> {CC.moreDocs(clerk.missingDocIds.length, clerk.missingCount)}</>}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="nd" data-testid="status-clerk-unchecked">{CC.notChecked}</p>
         )}
       </section>
 
