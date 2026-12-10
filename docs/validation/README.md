@@ -28,6 +28,9 @@ It exists so a person can check the data against the source documents.
 - [`org-overrides-evidence-2026-12.md`](org-overrides-evidence-2026-12.md) collates SEC and FEC records beside each
   of the 205 PAC-sponsor overrides in `pipeline/crosswalk/org_overrides.csv`, with empty columns for a person's
   decision: a machine collation, not a sign-off.
+- [`committee-sectors-evidence-2026-12.md`](committee-sectors-evidence-2026-12.md) checks each row of
+  `pipeline/crosswalk/committee_sectors.csv` against the printed House and Senate rules and counts the trades and
+  published `sector_overseen` flags each SIC prefix brings in, with empty decision columns: not a sign-off.
 
 A mismatch is worth more than a match: record it, then trace it to the pipeline step that caused it.
 
