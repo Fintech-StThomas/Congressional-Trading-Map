@@ -29,6 +29,11 @@ XML = b"""\xef\xbb\xbf<?xml version="1.0" encoding="utf-8"?>
   <Member><Prefix /><Last>Lo</Last><First>Ann</First><Suffix /><FilingType>P</FilingType>
     <StateDst>MD06</StateDst><Year>2025</Year><FilingDate>1/6/2026</FilingDate><DocID>20000003</DocID></Member>
 </FinancialDisclosure>"""
+XML_2024 = b"""<?xml version="1.0" encoding="utf-8"?>
+<FinancialDisclosure>
+  <Member><Prefix /><Last>Ko</Last><First>Ray</First><Suffix /><FilingType>P</FilingType>
+    <StateDst>OH01</StateDst><Year>2024</Year><FilingDate>2/3/2025</FilingDate><DocID>8000099</DocID></Member>
+</FinancialDisclosure>"""
 Y = {2025}
 D25, D26, D19 = date(2025, 2, 1), date(2026, 1, 6), date(2019, 5, 1)
 
@@ -97,6 +102,51 @@ def test_not_in_index_counts_any_listed_row_and_only_years_read():
     assert rep["not_in_index"] == ["78"]        # 10000001 is listed (as a C row); 77 is from a year not read; 79 undated
 
 
+def test_a_lookup_index_only_clears_not_in_index():
+    # 8000099 sits in the 2024 index but was filed in 2025: read for the lookup it is listed, never a compared PTR
+    dataset = {"8000099": ("ok", D25), "78": ("ok", D25)}
+    rep = reconcile(parse_index(XML), dataset, as_of=date(2025, 12, 31), years=Y, lookup=parse_index(XML_2024, 2024))
+    assert rep["not_in_index"] == ["78"]
+    assert rep["clerk_ptrs"] == 4 and rep["in_dataset"] == 0 and "2024" not in rep["index_years"]
+    assert "8000099" not in {r["doc_id"] for r in rep["missing"] + rep["pending"]}
+
+
+def test_build_report_skips_a_lookup_year_already_compared(tmp_path, monkeypatch):
+    cache, snap = tmp_path / "cache", tmp_path / "snap" / "rev"
+    (cache / "clerk").mkdir(parents=True)
+    for y, xml in ((2025, XML), (2024, XML_2024)):
+        with zipfile.ZipFile(cache / "clerk" / f"{y}FD.zip", "w") as out:
+            out.writestr(f"{y}FD.xml", xml)
+    write_snapshot(snap, [{"chamber": "house", "docId": "8000099", "extractionStatus": "ok", "filingDate": D25}])
+    monkeypatch.setattr(clerk_index, "CACHE", cache)
+    monkeypatch.setattr(clerk_index, "REPORT", tmp_path / "out" / "clerk_index.json")
+    monkeypatch.setattr(clerk_index, "fetch", lambda url, dest, max_age: {"url": url, "retrieved": "t", "sha256": "s"})
+    rep = clerk_index.build_report([2024, 2025], snap, date(2026, 1, 8), lookup_years=[2024])
+    assert rep["lookup_years"] == [] and len(rep["sources"]) == 2 and rep["clerk_ptrs"] == 5
+
+
+def test_an_unreadable_lookup_index_is_named_and_the_report_still_written(tmp_path, monkeypatch):
+    cache, snap = tmp_path / "cache", tmp_path / "snap" / "rev"
+    (cache / "clerk").mkdir(parents=True)
+    with zipfile.ZipFile(cache / "clerk" / "2025FD.zip", "w") as out:
+        out.writestr("2025FD.xml", XML)
+    write_snapshot(snap, [{"chamber": "house", "docId": "8000099", "extractionStatus": "ok", "filingDate": D25}])
+    monkeypatch.setattr(clerk_index, "CACHE", cache)
+    monkeypatch.setattr(clerk_index, "REPORT", tmp_path / "out" / "clerk_index.json")
+    monkeypatch.setattr(clerk_index, "fetch", lambda url, dest, max_age: {"url": url, "retrieved": "t", "sha256": "s"})
+    rep = clerk_index.build_report([2025], snap, date(2026, 1, 8))   # no 2024FD.zip in the cache: unreadable
+    assert rep["lookup_years"] == [] and [f["year"] for f in rep["lookup_failed"]] == [2024]
+    assert rep["not_in_index"] == ["8000099"] and len(rep["sources"]) == 1
+
+
+def test_no_years_means_no_lookup(tmp_path, monkeypatch):
+    snap = tmp_path / "snap" / "rev"
+    write_snapshot(snap, [{"chamber": "house", "docId": "1", "extractionStatus": "ok", "filingDate": D25}])
+    monkeypatch.setattr(clerk_index, "REPORT", tmp_path / "out" / "clerk_index.json")
+    rep = clerk_index.build_report([], snap, date(2026, 1, 8))
+    assert rep["lookup_years"] == [] and rep["clerk_ptrs"] == 0 and rep["sources"] == []
+
+
 def test_reconcile_lists_failed_extractions():
     dataset = {"20000001": ("failed", D25), "8000001": ("ok", D25), "20000002": ("ok", D25), "20000003": ("ok", D26)}
     rep = reconcile(parse_index(XML), dataset, as_of=date(2025, 12, 31), years=Y)
@@ -155,8 +205,10 @@ def test_main_writes_the_report(tmp_path, monkeypatch):
     (cache / "clerk").mkdir(parents=True)
     with zipfile.ZipFile(cache / "clerk" / "2025FD.zip", "w") as out:
         out.writestr("2025FD.xml", XML)
+    with zipfile.ZipFile(cache / "clerk" / "2024FD.zip", "w") as out:
+        out.writestr("2024FD.xml", XML_2024)
     write_snapshot(snap, [{"chamber": "house", "docId": d, "extractionStatus": "ok", "filingDate": date(2025, 2, 1)}
-                          for d in ("20000001", "8000001", "20000002", "20000003")])
+                          for d in ("20000001", "8000001", "20000002", "20000003", "8000099")])
     asked = []
     monkeypatch.setattr(clerk_index, "CACHE", cache)
     monkeypatch.setattr(clerk_index, "REPORT", tmp_path / "out" / "clerk_index.json")
@@ -164,19 +216,22 @@ def test_main_writes_the_report(tmp_path, monkeypatch):
                         or {"url": url, "retrieved": "t", "sha256": "s"})
     assert clerk_index.main(["--years", "2025", "--hf-root", str(snap)]) == 0
     rep = json.loads((tmp_path / "out" / "clerk_index.json").read_text())
-    assert asked == [(clerk_index.INDEX_URL.format(year=2025), "2025FD.zip", 7 * 86_400)]
+    assert asked == [(clerk_index.INDEX_URL.format(year=y), f"{y}FD.zip", 7 * 86_400) for y in (2025, 2024)]
     assert rep["clerk_ptrs"] == 4 and rep["in_dataset"] == 4 and rep["missing"] == []
+    # 8000099, filed in 2025, is listed only in the 2024 index: read for the lookup, never compared
+    assert rep["not_in_index"] == [] and rep["lookup_years"] == [2024] and len(rep["sources"]) == 2
     assert rep["dataset_snapshot"] == "b8cf257b" and rep["years"] == [2025]
-    assert rep["index_years"] == {"2025": {"rows": 5, "ptrs": 4}} and rep["dataset_house"]["filings"] == 4
+    assert rep["index_years"] == {"2025": {"rows": 5, "ptrs": 4}} and rep["dataset_house"]["filings"] == 5
 
 
 def test_meta_line_follows_the_contract():
     rows = parse_index(XML, 2025)
     rep = reconcile(rows, {"20000001": ("failed", D25)}, as_of=date(2026, 1, 8), years=Y)
-    rep |= {"years": [2025], "dataset_snapshot": "rev", "dataset_house": {"filings": 1, "without_member_id": ["9"]},
+    rep |= {"years": [2025], "lookup_years": [2024], "dataset_snapshot": "rev",
+            "dataset_house": {"filings": 1, "without_member_id": ["9"]},
             "sources": [{"url": "u", "retrieved": "t", "sha256": "s"}]}
     line = clerk_index.meta_line(rep)
-    assert set(line) == {"as_of", "grace_days", "years", "dataset_snapshot", "clerk_ptrs", "in_dataset",
+    assert set(line) == {"as_of", "grace_days", "years", "lookup_years", "dataset_snapshot", "clerk_ptrs", "in_dataset",
                          "dataset_status", "failed", "missing_count", "missing_doc_ids", "missing_by_year",
                          "pending_count", "undated_ptrs", "not_in_index_count", "not_in_index_by_year",
                          "latest_filed", "sources"}
@@ -186,9 +241,9 @@ def test_meta_line_follows_the_contract():
 
 
 def test_meta_line_caps_the_docid_list():
-    rep = {k: None for k in ("as_of", "grace_days", "years", "dataset_snapshot", "clerk_ptrs", "in_dataset",
-                             "dataset_status", "failed", "missing_by_year", "undated_ptrs", "not_in_index_by_year",
-                             "latest_filed", "sources")}
+    rep = {k: None for k in ("as_of", "grace_days", "years", "lookup_years", "dataset_snapshot", "clerk_ptrs",
+                             "in_dataset", "dataset_status", "failed", "missing_by_year", "undated_ptrs",
+                             "not_in_index_by_year", "latest_filed", "sources")}
     rep |= {"missing": [{"doc_id": f"{i:08d}"} for i in range(150)], "pending": [], "not_in_index": ["1", "2"]}
     line = clerk_index.meta_line(rep)
     assert line["missing_count"] == 150 and line["missing_doc_ids"] == [f"{i:08d}" for i in range(100)]

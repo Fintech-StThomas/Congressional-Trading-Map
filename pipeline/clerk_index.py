@@ -51,18 +51,20 @@ def read_zip(path: Path) -> bytes:
 
 
 def reconcile(clerk: Iterable[dict[str, Any]], dataset: dict[str, tuple[str, date | None]], as_of: date,
-              years: set[int], grace_days: int = GRACE_DAYS) -> dict[str, Any]:
+              years: set[int], grace_days: int = GRACE_DAYS,
+              lookup: Iterable[dict[str, Any]] = ()) -> dict[str, Any]:
     """Compare the Clerk's PTRs with the dataset's House filings (doc_id -> (extraction status, filing date)).
 
     clerk holds every row of the indexes read (all filing types); dataset holds every House filing of the snapshot.
     missing: a Clerk PTR filed grace_days or more before as_of (or with no filing date) that is absent from the dataset.
     pending: absent and filed fewer than grace_days before as_of. failed: present, but the dataset could not extract it.
     not_in_index: dataset House filings with a filing year in `years` whose DocID is in no row, of any type, of the
-    indexes read (a lead to check, not an error; a filing listed only in the index of a year not read also lands here).
+    indexes read, nor in `lookup` (a lead to check, not an error). lookup holds rows of indexes read only for this
+    test, never compared: the year before the first one compared lists filings made early in that first year.
     index_years: rows and PTR rows per index read. latest_filed: the newest filing date on each side.
     """
     rows = list(clerk)
-    listed = {r["doc_id"] for r in rows}
+    listed = {r["doc_id"] for r in rows} | {r["doc_id"] for r in lookup}
     ptrs = {r["doc_id"]: r for r in rows if r["type"] == PTR}
     cutoff = as_of - timedelta(days=grace_days)
     absent = [ptrs[d] for d in sorted(ptrs) if d not in dataset]
@@ -126,19 +128,36 @@ def build_snapshot_root() -> Path:
     return root
 
 
-def build_report(years: list[int], hf_root: Path, today: date) -> dict[str, Any]:
-    """Read the Clerk's index for each year, reconcile it with the snapshot under hf_root, write REPORT, return it."""
-    clerk: list[dict[str, Any]] = []
-    sources = []
-    for y in years:
+def build_report(years: list[int], hf_root: Path, today: date,
+                 lookup_years: list[int] | None = None) -> dict[str, Any]:
+    """Read the Clerk's index for each year, reconcile it with the snapshot under hf_root, write REPORT, return it.
+    lookup_years (default: the year before the first one compared) are read only to look up DocIDs for not_in_index.
+    A lookup index that cannot be read is left out and named in lookup_failed; the report's lookup_years lists only
+    the ones read. A compared index that cannot be read still fails the report."""
+    if lookup_years is None:
+        lookup_years = [min(years) - 1] if years else []
+    sources: list[dict[str, Any]] = []
+
+    def read(y: int) -> list[dict[str, Any]]:
         # the current year's index grows daily; past years change rarely, refresh weekly
         meta = fetch(INDEX_URL.format(year=y), CACHE / "clerk" / f"{y}FD.zip",
                      max_age=86_400 if y == today.year else 7 * 86_400)
-        clerk += parse_index(read_zip(CACHE / "clerk" / f"{y}FD.zip"), y)
-        sources.append({k: meta[k] for k in ("url", "retrieved", "sha256")})
-    rep = reconcile(clerk, dataset_filings(hf_root), today, set(years))
-    rep |= {"years": years, "dataset_snapshot": hf_root.name, "dataset_house": dataset_identity(hf_root),
-            "sources": sources}
+        rows = parse_index(read_zip(CACHE / "clerk" / f"{y}FD.zip"), y)
+        sources.append({k: meta[k] for k in ("url", "retrieved", "sha256")})   # only an index actually read
+        return rows
+
+    clerk = [r for y in years for r in read(y)]
+    lookup: list[dict[str, Any]] = []
+    looked, lookup_failed = [], []
+    for y in (y for y in lookup_years if y not in years):
+        try:
+            lookup += read(y)
+            looked.append(y)
+        except Exception as e:  # noqa: BLE001 - a lookup index only narrows not_in_index; never lose the report for it
+            lookup_failed.append({"year": y, "error": f"{type(e).__name__}: {e}"[:200]})
+    rep = reconcile(clerk, dataset_filings(hf_root), today, set(years), lookup=lookup)
+    rep |= {"years": years, "lookup_years": looked, "lookup_failed": lookup_failed, "dataset_snapshot": hf_root.name,
+            "dataset_house": dataset_identity(hf_root), "sources": sources}
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(dumps(rep))
     return rep
@@ -147,8 +166,9 @@ def build_report(years: list[int], hf_root: Path, today: date) -> dict[str, Any]
 def meta_line(rep: dict[str, Any]) -> dict[str, Any]:
     """meta.json.reports.clerk_index: each field is a report field or its length, except missing_doc_ids (the first
     LINE_DOC_IDS DocIDs of missing, in the report's order). No name, state-district or member id."""
-    same = ("as_of", "grace_days", "years", "dataset_snapshot", "clerk_ptrs", "in_dataset", "dataset_status", "failed",
-            "missing_by_year", "undated_ptrs", "not_in_index_by_year", "latest_filed", "sources")
+    same = ("as_of", "grace_days", "years", "lookup_years", "dataset_snapshot", "clerk_ptrs", "in_dataset",
+            "dataset_status", "failed", "missing_by_year", "undated_ptrs", "not_in_index_by_year", "latest_filed",
+            "sources")
     return {k: rep[k] for k in same} | {
         "missing_count": len(rep["missing"]), "missing_doc_ids": [r["doc_id"] for r in rep["missing"][:LINE_DOC_IDS]],
         "pending_count": len(rep["pending"]), "not_in_index_count": len(rep["not_in_index"])}
@@ -165,9 +185,11 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     today = date.today()
     p.add_argument("--years", type=int, nargs="+", default=list(range(FIRST_YEAR, today.year + 1)))
+    p.add_argument("--lookup-years", type=int, nargs="*", default=None,
+                   help="indexes read only to look up not_in_index DocIDs (default: the year before the first --years)")
     p.add_argument("--hf-root", type=Path, help="dataset snapshot directory (default: newest cached one)")
     a = p.parse_args(argv)
-    rep = build_report(a.years, a.hf_root or latest_hf_root(), today)
+    rep = build_report(a.years, a.hf_root or latest_hf_root(), today, a.lookup_years)
     print(f"Clerk PTRs {rep['clerk_ptrs']}, in dataset {rep['in_dataset']} {rep['dataset_status']}, "
           f"missing {len(rep['missing'])} {rep['missing_by_year']}, pending {len(rep['pending'])}, "
           f"dataset-only {len(rep['not_in_index'])} {rep['not_in_index_by_year']} -> {REPORT}")

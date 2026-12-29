@@ -70,8 +70,44 @@ errors in the dataset or in the index; they are leads for a person to check.
 - It was run once, on one snapshot. A dataset that matches today can fall behind later; that is what a repeated check
   would be for.
 - A filing is not always listed in the index of the year it was filed. Reading a subset of years can therefore show
-  dataset filings as "not in index" when another year's index lists them: `--years 2025` alone reports 8
-  (`not_in_index`), and the whole range reports none for 2025. Read the whole range.
+  dataset filings as "not in index" when another year's index lists them: on 2026-12-06, `--years 2025` alone
+  reported 8 (`not_in_index`), and the whole range reported none for 2025. Read the whole range. Since 2026-12-29 the
+  check also reads the index of the year before the first year compared (`lookup_years`; 2013 for the daily job;
+  `--lookup-years` to choose others), only to look up DocIDs for `not_in_index`: its PTRs are not compared and add
+  nothing to `clerk_ptrs`, `missing` or `pending`. One year back does not cover every case: on the 2026-12-28
+  snapshot, of 13 dataset filings dated 2020 that the 2020 index does not list, 12 are in the 2019 index. A lookup
+  index that cannot be read is left out and named in the report's `lookup_failed`; the line is still written.
+
+## Rerun 2026-12-29: the gaps of 2026-12-09 traced
+
+The first daily-job line (build of 2026-12-09) reported 5 missing PTRs, 7 pending, 1 failed and 8 dataset filings
+dated 2014 with no index row. The line of the build of 2026-12-28 (dataset revision
+`122fac0bf0c5c8681a345a6876f25c37fbcd2456`; the 2026 index retrieved 2026-12-28, the earlier ones 2026-12-24) and a
+hand rerun of the changed command on that revision's filings (downloaded by revision; the report names the local
+directory, not the revision), with indexes retrieved 2026-12-29 UTC, give:
+
+| | 2026-12-09 line | 2026-12-28 line | Rerun with `lookup_years` [2013] | Report field |
+|---|---|---|---|---|
+| Clerk PTRs; in the dataset | 8,487; 8,475 | 8,514; 8,514 | 8,514; 8,514 | `clerk_ptrs`, `in_dataset` |
+| Missing; pending | 5; 7 | 0; 0 | 0; 0 | `missing`, `pending` |
+| Failed extraction | 8217394 | 8217394 | 8217394 | `failed` |
+| Dataset filings with no index row | 8 (2014) | 8 (2014) | 0 | `not_in_index` |
+
+- **The 5 missing** (DocIDs 9116426 to 9116430, filed 2026-11-23 and 2026-11-30) are in the dataset at the
+  2026-12-28 revision, extracted: the dataset caught up. The line does not carry pending DocIDs, so the 7 pending
+  cannot be named; the later line reports 0 missing and 0 pending. Nothing here says when each filing arrived.
+- **The 8 from 2014** are House PTRs filed between 2014-04-07 and 2014-12-03 that the Clerk lists in its 2013 index
+  (`2013FD.zip`, retrieved 2026-12-29 UTC); the dataset's own `sourceUrl` for each points to `ptr-pdfs/2013/`. They
+  were reported because the check did not read the 2013 index, not because either side lacks them. Hence
+  `lookup_years`. The 2014 index now lists 708 PTRs (`index_years`), where it listed none on 2026-12-06, and 667 of
+  the 675 dataset filings dated 2014 are in it: that fits the fall from 675 to 8, which the 2026-12-09 line already
+  shows (that line has no `index_years`, so when the index changed is not known). The same index lists all 41
+  filings dated 2015 that the 2015 index does not, which answers the question left open above.
+- **The 1 failed** is DocID 8217394, a scanned 7-page PTR filed 2020-07-17 (image pages, no text layer). The dataset's
+  `failureReason` says that one reading of the filed pages lists more transactions than the OCR text holds rows on pages
+  6 and 7 (90 against 17, and 74 against 32); it extracted 0 rows. No trade from this filing is on the site. Only the
+  dataset's maintainer can re-extract it; the project could ask, or a person could enter its rows from the PDF under a
+  reviewed process. Neither is decided.
 
 **What this changes.** An earlier suggestion in the chat brainstorm was to rebuild House trades from the Clerk's files
 to be fresher and more complete than the dataset. On this snapshot the dataset lists every PTR the indexes list, up
@@ -91,7 +127,8 @@ the daily job runs it from its first run after this branch merges. The key in `m
 type ClerkIndexLine = {
   as_of: string;                   // YYYY-MM-DD, report field as_of (a generation time under Meta's rule)
   grace_days: number;              // grace_days
-  years: number[];                 // index years read: years
+  years: number[];                 // index years compared: years
+  lookup_years: number[];          // index years read only to look up not_in_index DocIDs: lookup_years
   dataset_snapshot: string;        // dataset revision directory name: dataset_snapshot
   clerk_ptrs: number;              // clerk_ptrs
   in_dataset: number;              // in_dataset
@@ -105,7 +142,7 @@ type ClerkIndexLine = {
   not_in_index_count: number;      // length of not_in_index
   not_in_index_by_year: { [year: string]: number };  // not_in_index_by_year
   latest_filed: { clerk_ptrs: string | null; dataset_house: string | null };   // latest_filed
-  sources: { url: string; retrieved: string; sha256: string }[];               // sources, one per index ZIP
+  sources: { url: string; retrieved: string; sha256: string }[];  // sources, one per index ZIP read (lookup ones last)
 };
 ```
 
